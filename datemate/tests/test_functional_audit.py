@@ -1,5 +1,6 @@
 """Full user journeys against a local server and disposable test storage."""
 import base64
+import datetime
 import os
 import socket
 import threading
@@ -8,6 +9,17 @@ from urllib.parse import urlsplit
 import pytest
 import uvicorn
 from app.main import app
+
+KST=datetime.timezone(datetime.timedelta(hours=9))
+# 브라우저의 Date 를 off 밀리초만큼 옮긴다(인자 없는 new Date()·Date.now()·Date()). 인자를 준 Date 와 prototype·instanceof 는 그대로.
+DATE_SHIFT="""(()=>{const off=%d,R=Date;
+  function D(...a){if(!new.target)return new R(R.now()+off).toString();return a.length?new R(...a):new R(R.now()+off);}
+  D.prototype=R.prototype;D.now=()=>R.now()+off;D.parse=R.parse;D.UTC=R.UTC;globalThis.Date=D;})()"""
+
+
+def fixed_morning():
+    """오늘(한국 날짜) 09:00 한국 시각."""
+    return datetime.datetime.now(KST).replace(hour=9,minute=0,second=0,microsecond=0)
 
 
 @pytest.fixture
@@ -25,7 +37,14 @@ def audit_page():
         with playwright.sync_playwright() as pw:
             browser=pw.chromium.launch(channel=os.getenv('DATEMATE_BROWSER_CHANNEL','msedge'),headless=True)
             # Playwright wait_for_function evaluates text with eval, which CSP blocks.
-            page=browser.new_page(viewport={'width':1440,'height':1000},bypass_csp=True);errors=[]
+            # 시간대·시각 고정(2026-11-28 fix/flaky-tests): 첫 화면은 '오늘 시작 시각(11:00)이 지났으면 다음 시간대로' 맞춘다(simple-form.js).
+            # 브라우저 시계를 그대로 두면 열 때의 시각(로컬 Windows 는 한국 시각, CI 러너는 UTC)에 따라 기본 시간이 11:00·13:00·17:00 으로
+            # 달라져 같은 테스트가 시각마다 다른 코스를 받았다(CI 21시 = UTC 12시 → 13:00 시작 → 체류 테스트 '+100분').
+            # 그래서 실제 사용자처럼 한국 시간대로, 오늘 09:00(모든 시간대가 아직 남은 때)부터 흐르는 시계로 연다. 날짜는 오늘 그대로.
+            # page.clock.install 은 setTimeout·requestAnimationFrame 까지 가짜로 바꿔 Leaflet 첫 맞춤이 늦어졌다(test_readability_stage8 실패),
+            # set_fixed_time 은 시각이 멈춘다. 그래서 Date 만 일정한 차이만큼 옮긴다(타이머·performance 는 그대로, 시간 간격도 그대로).
+            page=browser.new_page(viewport={'width':1440,'height':1000},bypass_csp=True,timezone_id='Asia/Seoul');errors=[]
+            page.add_init_script(DATE_SHIFT%round(1000*(fixed_morning().timestamp()-time.time())))
             page.on('pageerror',lambda error:errors.append(str(error)))
             def route(request):
                 if not request.request.url.startswith(base):return request.abort()
@@ -50,7 +69,8 @@ def wait_for_selected_detail(page):
 
 
 def generate(page):
-    page.evaluate("form.elements.mode.value='demo';form.elements.mode.dispatchEvent(new Event('change',{bubbles:true}));form.elements.visit_date.value='2026-10-24';form.elements.max_leg.value=180;form.elements.budget.value=1000000;")
+    # 시작·종료도 고정한다: 날짜만 바꾸면 첫 화면이 그때 시각으로 맞춘 시간대(13:00·17:00 시작)가 남는다(위 audit_page 시계 설명).
+    page.evaluate("form.elements.mode.value='demo';form.elements.mode.dispatchEvent(new Event('change',{bubbles:true}));form.elements.visit_date.value='2026-10-24';form.elements.start.value='11:00';form.elements.end.value='19:00';form.elements.max_leg.value=180;form.elements.budget.value=1000000;")
     page.locator('#submit-plan').click()
     page.wait_for_function('selected?.id&&!document.querySelector("#submit-plan").disabled',timeout=45000)
 

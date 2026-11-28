@@ -173,7 +173,9 @@ def test_travel_back_to_date_restores_the_afternoon_time_window(audit_page):
     test_travel_mode_ui 가 브라우저 시각 11~17시에만 실패했다. 시계를 오후 2시 30분으로 고정해 언제 돌려도 같게 본다."""
     import datetime
     page, base, _ = audit_page
-    page.clock.install(time=datetime.datetime.now().replace(hour=14, minute=30, second=0, microsecond=0))
+    # 한국 시각 14:30(2026-11-28: audit_page 브라우저가 한국 시간대가 됨. 시간대 없는 now() 는 CI(UTC)에서 UTC 14:30 = 한국 23:30 이었다).
+    kst = datetime.timezone(datetime.timedelta(hours=9))
+    page.clock.install(time=datetime.datetime.now(kst).replace(hour=14, minute=30, second=0, microsecond=0))
     page.evaluate("try{localStorage.removeItem('datemate-mode')}catch{}")
     page.goto(base + '/', wait_until='networkidle')
     page.wait_for_function("typeof statusData!=='undefined'&&!!statusData&&document.querySelector('.simple-plan-form')")

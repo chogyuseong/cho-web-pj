@@ -214,7 +214,9 @@ def test_delay_toggle_marks_each_stop_and_turns_off_cleanly(audit_page):
 
     # 다른 분(+60분)을 고르면 그 분으로 다시 계산한다.
     pill(page, 60).click()
-    page.wait_for_function("document.querySelector('#plan-detail .delay-sim-status').textContent.startsWith('60분')", timeout=20000)
+    # 계산 중 글('60분 늦으면 어떻게 되는지 다시 계산하고 있어요…', delay-check.js loadDelaySim)도 '60분'으로 시작하고 그동안 시각 칸은 지워져 있다.
+    # 그 글에서 넘어가면 부하 중에 [None] == [...] 로 실패했다(2026-11-28 재현: +60분 첫 응답만 1.5초 늦춤) → 계산이 끝난 글을 기다린다.
+    page.wait_for_function("(()=>{const t=document.querySelector('#plan-detail .delay-sim-status').textContent;return t.startsWith('60분')&&!t.includes('계산하고')})()", timeout=20000)
     sixty = check(page, page.evaluate('selected.id'), 60)
     assert [row['start'] for row in delay_rows(page)][:1] == [row['start'] for row in sixty['rows'] if not row.get('festival')][:1]
     assert pill(page, 60).get_attribute('aria-pressed') == 'true' and pill(page, 30).get_attribute('aria-pressed') == 'false'

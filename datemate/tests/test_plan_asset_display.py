@@ -1,7 +1,7 @@
 """Asset UI regression tests: hidden lazy photos, menus, and map SDK failure."""
 import base64
 import os
-import socket
+from browser_port import browser_socket
 import threading
 import time
 from urllib.parse import urlsplit
@@ -14,7 +14,7 @@ PNG=base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42m
 
 def test_real_plan_assets_and_map_fallback():
     playwright=pytest.importorskip('playwright.sync_api')
-    sock=socket.socket();sock.bind(('127.0.0.1',0));sock.listen(128)
+    sock=browser_socket()
     base=f'http://127.0.0.1:{sock.getsockname()[1]}'
     server=uvicorn.Server(uvicorn.Config(app,log_level='error'))
     thread=threading.Thread(target=server.run,kwargs={'sockets':[sock]},daemon=True);thread.start()

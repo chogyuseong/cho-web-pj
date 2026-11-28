@@ -7,7 +7,7 @@
 import json
 import os
 import re
-import socket
+from browser_port import browser_socket
 import threading
 import time
 from urllib.parse import urlsplit
@@ -811,9 +811,7 @@ def test_hub_buttons_cause_no_csp_violation_or_console_error():
     """CSP 를 끄지 않은 브라우저(테스트 기본: 네이버 키 없음 → Leaflet)에서 장소 단추·지도 표시·정보 칸·닫기를 써도
     CSP 위반·콘솔 오류·페이지 오류가 없다(인라인 스크립트·인라인 이벤트 처리기를 쓰지 않음). 외부 요청은 막거나 가짜로 답한다."""
     playwright = pytest.importorskip("playwright.sync_api")
-    sock = socket.socket()
-    sock.bind(("127.0.0.1", 0))
-    sock.listen(128)
+    sock = browser_socket()
     base = f"http://127.0.0.1:{sock.getsockname()[1]}"
     server = uvicorn.Server(uvicorn.Config(main_app, log_level="error"))
     thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)

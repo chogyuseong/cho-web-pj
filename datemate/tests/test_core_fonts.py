@@ -20,7 +20,7 @@ CI 는 Linux(FreeType), 개발 컴퓨터는 Windows 라 픽셀 비교는 두 쪽
 
 import os
 import re
-import socket
+from browser_port import browser_socket
 import sys
 import threading
 import time
@@ -219,9 +219,7 @@ def test_css_and_js_turn_on_only_the_font_features_kept_in_the_core_files():
 @pytest.fixture(scope="module")
 def site():
     playwright = pytest.importorskip("playwright.sync_api")
-    sock = socket.socket()
-    sock.bind(("127.0.0.1", 0))
-    sock.listen(128)
+    sock = browser_socket()
     base = f"http://127.0.0.1:{sock.getsockname()[1]}"
     server = uvicorn.Server(uvicorn.Config(app, log_level="error"))
     thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)

@@ -7,7 +7,7 @@
 시계는 브라우저 안에서만 2026-11-13(금) 서울 시각으로 고정한다."""
 import json
 import os
-import socket
+from browser_port import browser_socket
 import threading
 import time
 from contextlib import contextmanager
@@ -24,9 +24,7 @@ STORE_KEY = 'datemate-last-conditions'
 
 @pytest.fixture
 def server():
-    sock = socket.socket()
-    sock.bind(('127.0.0.1', 0))
-    sock.listen(128)
+    sock = browser_socket()
     base = f'http://127.0.0.1:{sock.getsockname()[1]}'
     srv = uvicorn.Server(uvicorn.Config(app, log_level='error'))
     thread = threading.Thread(target=srv.run, kwargs={'sockets': [sock]}, daemon=True)

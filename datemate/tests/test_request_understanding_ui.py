@@ -4,7 +4,7 @@
 
 2026-11-25 시안: 한 줄 요청·자주 쓰는 조건 칩·이해 칩은 접힘 '한 줄로 적어서 조건 채우기 (선택)' 안에 있어 먼저 펼친다(open_dream)."""
 import os
-import socket
+from browser_port import browser_socket
 import threading
 import time
 from contextlib import contextmanager
@@ -20,9 +20,7 @@ from test_quick_conditions_ui import open_dream
 
 @pytest.fixture
 def server():
-    sock = socket.socket()
-    sock.bind(('127.0.0.1', 0))
-    sock.listen(128)
+    sock = browser_socket()
     base = f'http://127.0.0.1:{sock.getsockname()[1]}'
     srv = uvicorn.Server(uvicorn.Config(app, log_level='error'))
     thread = threading.Thread(target=srv.run, kwargs={'sockets': [sock]}, daemon=True)

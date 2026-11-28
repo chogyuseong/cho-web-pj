@@ -1,7 +1,7 @@
 """Content-Security-Policy strings and an offline browser run that must cause no violation."""
 import base64
 import os
-import socket
+from browser_port import browser_socket
 import threading
 import time
 from urllib.parse import urlsplit
@@ -125,7 +125,7 @@ def offline_routes(context, base, explore_rows):
 
 def test_main_flows_cause_no_csp_violation():
     playwright = pytest.importorskip('playwright.sync_api')
-    sock = socket.socket(); sock.bind(('127.0.0.1', 0)); sock.listen(128)
+    sock = browser_socket()
     base = f'http://127.0.0.1:{sock.getsockname()[1]}'
     server = uvicorn.Server(uvicorn.Config(app, log_level='error'))
     thread = threading.Thread(target=server.run, kwargs={'sockets': [sock]}, daemon=True); thread.start()

@@ -1,6 +1,6 @@
 """End-to-end local UI check. Uses demo data and blocks external browser traffic."""
 import os
-import socket
+from browser_port import browser_socket
 import threading
 import time
 from urllib.parse import urlsplit
@@ -11,7 +11,7 @@ from app.main import app
 
 def test_input_result_share_and_mobile_flow(tmp_path):
     playwright=pytest.importorskip('playwright.sync_api')
-    sock=socket.socket();sock.bind(('127.0.0.1',0));sock.listen(128)
+    sock=browser_socket()
     base=f'http://127.0.0.1:{sock.getsockname()[1]}'
     server=uvicorn.Server(uvicorn.Config(app,log_level='error'))
     thread=threading.Thread(target=server.run,kwargs={'sockets':[sock]},daemon=True);thread.start()

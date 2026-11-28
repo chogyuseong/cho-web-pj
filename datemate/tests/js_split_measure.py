@@ -28,7 +28,7 @@ fonts_full(static/full-fonts.js 가 전체 글꼴로 바꾼 때, 없으면 null)
 import json
 import os
 import re
-import socket
+from browser_port import browser_socket
 import statistics
 import threading
 import time
@@ -68,9 +68,7 @@ def target():
         from starlette.middleware.gzip import GZipMiddleware
 
         served = GZipMiddleware(app, minimum_size=500)
-    sock = socket.socket()
-    sock.bind(("127.0.0.1", 0))
-    sock.listen(128)
+    sock = browser_socket()
     server = uvicorn.Server(uvicorn.Config(served, log_level="error"))
     thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
     thread.start()

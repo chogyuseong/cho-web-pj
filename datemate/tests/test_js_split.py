@@ -18,7 +18,7 @@ import json
 import os
 import re
 import shutil
-import socket
+from browser_port import browser_socket
 import threading
 import time
 from urllib.parse import parse_qs, urlsplit
@@ -309,9 +309,7 @@ class Session:
 @pytest.fixture(scope="module")
 def served():
     playwright = pytest.importorskip("playwright.sync_api")
-    sock = socket.socket()
-    sock.bind(("127.0.0.1", 0))
-    sock.listen(128)
+    sock = browser_socket()
     base = f"http://127.0.0.1:{sock.getsockname()[1]}"
     server = uvicorn.Server(uvicorn.Config(app, log_level="error"))
     thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)

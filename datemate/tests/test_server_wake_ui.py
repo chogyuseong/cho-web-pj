@@ -3,7 +3,7 @@
 준비된 뒤 진행된다. 운영에서는 Worker 가 화면을 엣지에서 주고(cloudflare/edge.mjs) API 는 컨테이너가 켜질 때까지 기다린다.
 여기서는 /api/status 를 붙잡아 두거나 503 으로 답해 그 상태를 만든다. 외부 API 는 부르지 않는다."""
 import os
-import socket
+from browser_port import browser_socket
 import threading
 import time
 from contextlib import contextmanager
@@ -20,9 +20,7 @@ WAITING = '서버를 준비하고 있어요'
 
 @pytest.fixture
 def server():
-    sock = socket.socket()
-    sock.bind(('127.0.0.1', 0))
-    sock.listen(128)
+    sock = browser_socket()
     base = f'http://127.0.0.1:{sock.getsockname()[1]}'
     srv = uvicorn.Server(uvicorn.Config(app, log_level='error'))
     thread = threading.Thread(target=srv.run, kwargs={'sockets': [sock]}, daemon=True)

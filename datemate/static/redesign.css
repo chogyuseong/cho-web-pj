@@ -712,6 +712,8 @@ main .romance-hero .hero-description { margin:0 0 28px; font-size:17px; line-hei
 .romance-hero .hero-quick button { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:8px 16px; border:1px solid var(--hairline); border-radius:999px; background:#fff; color:var(--ink); font-size:15px; font-weight:600; transition:border-color .15s, background-color .15s; }
 .romance-hero .hero-quick button:hover { border-color:var(--obsidian); background:var(--alabaster); }
 .hero-chip-icon { flex:0 0 auto; color:var(--kind-food-ink); }
+/* 바로 시작 칩 자리(index.html #hero-quick[data-placeholder]): JS 가 칩을 그리기 전까지 같은 칩으로 높이만 잡고 보이지 않게 둔다(첫 화면 CLS). */
+.hero-quick[data-placeholder] { visibility:hidden; }
 /* 추천 동선 예시 카드 */
 .hero-preview { min-width:0; padding:20px; border:1px solid var(--hairline); border-radius:22px; background:var(--alabaster); box-shadow:0 12px 32px rgba(9,9,11,.06); }
 .hero-preview-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:14px; }

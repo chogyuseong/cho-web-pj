@@ -7,7 +7,11 @@ from app.restaurants import restaurants,meal_suggestions
 from app.restaurants import search_nearby
 import httpx
 
-def test_restaurant_sources_and_distances_are_real_and_separate_from_itinerary():
+def test_restaurant_sources_and_distances_are_real_and_separate_from_itinerary(monkeypatch):
+    from app import operating_evidence
+    # 식당 운영 근거(data/operating_evidence.json, 2026-10-29 확인·30일 유효)가 실제 날짜로 2026-11-29 부터 만료되자 추천 식당이 비어 실패했다
+    # (CI 46157586111). 출처·거리 검사는 근거가 유효한 날을 전제로 하므로 오늘을 2026-11-01 로 고정한다.
+    monkeypatch.setattr(operating_evidence,'today',lambda:date(2026,11,1))
     c=Conditions(mode='real',allow_estimates=True,visit_date=date(2026,10,24))
     plan=recommend(c)['plans'][0]
     before=[p['id'] for p in plan['places']]

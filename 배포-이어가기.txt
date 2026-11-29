@@ -8,7 +8,7 @@
 ★ 지금 상태 (2026-11-29 기준)
 ----------------------------------------------------------------------
 다음에 이어서 할 일(2026-11-29 저녁, 111차 배포 뒤 사용자 요청으로 기록·커밋·푸시하고 멈춤):
-  운영 = 111차(첫 화면 CLS, Version 0b12c952). fix/evidence-date-tests 는 main a85b574 로 병합(테스트만, CI 46238121316 통과).
+  운영 = 112차(운영 근거 재확인, Version f7807108, main 5da9c6c). 111차 = 첫 화면 CLS(Version 0b12c952).
   다음 순서(완성도 순, 2026-11-29 저녁 사용자에게 제안):
     ① [끝남 2026-11-29 밤, Windows] 운영 근거 10건 재확인 → checked_at 2026-11-29(아래 '운영 근거 재확인' 참고). 다음 만료 2026-12-29 — 그 전에 다시 확인.
     ② 글꼴이 붙을 때 바로 시작 칩 줄 수가 바뀌는 밀림: CI Linux 대체 글꼴로 칩 3줄(152px) → SemiBold core 가 붙으면 2줄(98px) = 예시 카드 -54px
@@ -23,6 +23,14 @@
   모델: 작업 에이전트는 Opus 기본(Fable 은 비용 2배 — 5시간 한도를 빨리 씀).
   권한: main 병합·푸시는 ~/.claude/settings.json 의 allow(Bash(git push *)·Bash(git merge *))로 허용(2026-11-29). 배포(wrangler)는 매번 확인.
   이 Mac(macOS): npm ci 로 wrangler 4.160.1, wrangler login(OAuth) 완료. Docker Desktop 이 켜져 있어야 배포됨(컨테이너 이미지).
+
+112번째 배포(2026-11-29 22:40 무렵, Version f7807108-00b1-4c41-9d24-5a527244cafd, main 5da9c6c): 운영 근거 10건 확인일 갱신(아래 항목).
+  · 배포 전 검사: main CI 46261809726 성공 5개(sqlite 38분·postgres 39분), npm run test:security fail 0. 이 Windows 컴퓨터에서 사용자가 직접 `! npx wrangler deploy`
+    (Claude 의 wrangler deploy 는 자동 권한 검사에서 막힘). Docker Desktop 은 %LOCALAPPDATA%\Programs\DockerDesktop 에 있음(Program Files 아님).
+  · 정적 파일 4개(index.html·redesign.css·theme-cards.js·bundles/index.js)가 다시 올라감 = 이 컴퓨터 core.autocrlf=true 라 작업본이 CRLF → 111차(Mac, LF)와 해시가 다름. 동작 같음.
+  · 운영 확인: / ·/shared·/feedback·/api/status·/static/* 200. 배포 직후 /api/places/Q12592360?mode=real 은 아직 checked_at 2026-10-29·current false(예전 컨테이너) →
+    13분 접속 없이 기다린 뒤 두 곳 모두 checked_at 2026-11-29·current true·age_days 0, Server-Timing 있음(새 컨테이너).
+  · 되돌리는 법: npx wrangler rollback 0b12c952-f713-46c5-bdac-1aec9111e6f7(111차).
 
 운영 근거 재확인(2026-11-29 밤, Windows 컴퓨터, 사용자 확인 받음): data/operating_evidence.json 10건 checked_at 2026-10-29 → 2026-11-29.
   · Q12592360 = 대한민국역사박물관(m.much.go.kr/MUCH/contents/M01020100000.do): 10~18시(월화목금일)·수/토 21시까지·정기 휴무 없음(1/1·설·추석 당일 휴관)·무료·종료 30분 전 입장 마감 — 파일 값과 같음.

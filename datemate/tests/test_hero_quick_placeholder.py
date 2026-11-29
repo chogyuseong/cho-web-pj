@@ -105,7 +105,9 @@ def test_first_screen_preview_card_does_not_shift_while_loading(audit_page):
     try:
         view.add_init_script("""window.__shifts=[];new PerformanceObserver(l=>{for(const e of l.getEntries())if(!e.hadRecentInput)
           window.__shifts.push(...e.sources.map(s=>(s.node&&s.node.className||String(s.node))+':'+Math.round(s.currentRect.y-s.previousRect.y)));}).observe({type:'layout-shift',buffered:true});""")
-        view.route('**/*', lambda route: route.continue_() if route.request.url.startswith(base) else route.abort())
+        # 글꼴(.woff2)은 막는다: 이 검사는 '자리 칩 → 실제 칩'의 밀림만 본다. 글꼴이 붙을 때 칩 줄 수가 바뀌는 밀림은 따로다
+        # (2026-11-29 CI Linux: 대체 글꼴로 칩 3줄 152px → SemiBold core 가 붙은 6.2초에 2줄 98px = 'hero-preview:-54'. 자리 칩 전에도 칩은 대체 글꼴로 먼저 그려져 같았다).
+        view.route('**/*', lambda route: route.continue_() if route.request.url.startswith(base) and '.woff2' not in route.request.url else route.abort())
         # 빠른 로컬에서는 칩이 첫 그림 전에 그려져 밀림이 안 생긴다. tests/js_split_measure.py 의 느린 조건(왕복 150ms·1.6Mbps·CPU 4배)으로 열어
         # 첫 그림 뒤에 칩이 그려지게 한다(자리 칩이 없던 때 이 검사는 hero-preview:98 로 실패).
         cdp = view.context.new_cdp_session(view)

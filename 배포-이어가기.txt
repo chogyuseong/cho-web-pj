@@ -10,8 +10,7 @@
 다음에 이어서 할 일(2026-11-29 저녁, 111차 배포 뒤 사용자 요청으로 기록·커밋·푸시하고 멈춤):
   운영 = 111차(첫 화면 CLS, Version 0b12c952). fix/evidence-date-tests 는 main a85b574 로 병합(테스트만, CI 46238121316 통과).
   다음 순서(완성도 순, 2026-11-29 저녁 사용자에게 제안):
-    ① 운영 근거 10건(data/operating_evidence.json, 2곳 — Q12592360 등) 실제 재확인 → checked_at 고침. 2026-11-29 부터 모두 만료(운영에서 가격 근거가 옛 일반 출처로,
-       식당 추천이 빈 칸으로 보일 수 있음). 사용자가 확인해야 함 — 확인 없이 날짜만 바꾸지 않는다.
+    ① [끝남 2026-11-29 밤, Windows] 운영 근거 10건 재확인 → checked_at 2026-11-29(아래 '운영 근거 재확인' 참고). 다음 만료 2026-12-29 — 그 전에 다시 확인.
     ② 글꼴이 붙을 때 바로 시작 칩 줄 수가 바뀌는 밀림: CI Linux 대체 글꼴로 칩 3줄(152px) → SemiBold core 가 붙으면 2줄(98px) = 예시 카드 -54px
        (전부터 있던 것, macOS Chromium 은 처음부터 2줄. 실기기 대체 글꼴에서 생기는지 먼저 확인)
     ③ 결과 CSS 나중 받기(효과 5% 미만이면 안 함) ④ experience.js 분리
@@ -24,6 +23,13 @@
   모델: 작업 에이전트는 Opus 기본(Fable 은 비용 2배 — 5시간 한도를 빨리 씀).
   권한: main 병합·푸시는 ~/.claude/settings.json 의 allow(Bash(git push *)·Bash(git merge *))로 허용(2026-11-29). 배포(wrangler)는 매번 확인.
   이 Mac(macOS): npm ci 로 wrangler 4.160.1, wrangler login(OAuth) 완료. Docker Desktop 이 켜져 있어야 배포됨(컨테이너 이미지).
+
+운영 근거 재확인(2026-11-29 밤, Windows 컴퓨터, 사용자 확인 받음): data/operating_evidence.json 10건 checked_at 2026-10-29 → 2026-11-29.
+  · Q12592360 = 대한민국역사박물관(m.much.go.kr/MUCH/contents/M01020100000.do): 10~18시(월화목금일)·수/토 21시까지·정기 휴무 없음(1/1·설·추석 당일 휴관)·무료·종료 30분 전 입장 마감 — 파일 값과 같음.
+  · Q97205213 = 서울공예박물관(craftmuseum.seoul.go.kr/preview/visit): 10:00~18:00·매주 월요일 휴관(공휴일이면 운영)·무료(대관전시 유료 가능)·개인 자유관람 예약 없음·종료 30분 전 — 같음.
+    다음 재확인 때 볼 것: '2027년 1월부터 야간개관을 확대'(지금 weekly_hours 없음), 휴관 칸의 설명 없는 '1월 1일'(closed_dates 후보).
+  · 테스트: test_operating_supply 가격 칸·test_restaurants 가 오늘을 2026-11-01 로 고정해 둬서 새 확인일(11-29)이 '미래 근거'로 실패 → 오늘을 근거 파일의 확인일로 고정하게 고침.
+    근거를 쓰는 테스트 파일 23개 157 통과(Windows .venv).
 
 111번째 배포(2026-11-29 18:33 무렵, Version 0b12c952-f713-46c5-bdac-1aec9111e6f7, main d704703 = perf/first-screen-cls 병합): 첫 화면 CLS 0.0765 → 0.0002.
   · 배포 전 검사: 브랜치 CI 46244774923(4b44c9c) 성공 5개(sqlite 37분·postgres 33분). 병합 뒤 npm run test:security 27 통과 → npx wrangler deploy(이 Mac 에서 처음, 파일 61개 —

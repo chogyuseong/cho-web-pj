@@ -10,8 +10,10 @@ import httpx
 def test_restaurant_sources_and_distances_are_real_and_separate_from_itinerary(monkeypatch):
     from app import operating_evidence
     # 식당 운영 근거(data/operating_evidence.json, 2026-10-29 확인·30일 유효)가 실제 날짜로 2026-11-29 부터 만료되자 추천 식당이 비어 실패했다
-    # (CI 46157586111). 출처·거리 검사는 근거가 유효한 날을 전제로 하므로 오늘을 2026-11-01 로 고정한다.
-    monkeypatch.setattr(operating_evidence,'today',lambda:date(2026,11,1))
+    # (CI 46157586111). 출처·거리 검사는 근거가 유효한 날을 전제로 하므로 오늘을 근거 파일의 가장 늦은 확인 날짜로 고정한다
+    # (2026-11-29: 2026-11-01 고정은 근거를 재확인해 checked_at 이 그보다 늦어지자 '미래 근거'로 실패 — 재확인 때마다 깨지지 않게).
+    latest=max(r['checked_at'] for f in operating_evidence.evidence_rows().values() for r in f.values())
+    monkeypatch.setattr(operating_evidence,'today',lambda:date.fromisoformat(latest))
     c=Conditions(mode='real',allow_estimates=True,visit_date=date(2026,10,24))
     plan=recommend(c)['plans'][0]
     before=[p['id'] for p in plan['places']]

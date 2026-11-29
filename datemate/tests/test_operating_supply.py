@@ -49,8 +49,10 @@ def test_cost_row_uses_the_price_field_source_not_old_general_source(monkeypatch
     from app import operating_evidence
     from app.catalog import places
     # 운영 근거(data/operating_evidence.json)는 2026-10-29 확인·30일 유효라 실제 날짜로는 2026-11-29 부터 만료돼 이 검사가 실패했다(CI 46157586111).
-    # 이 테스트는 '가격 칸 근거를 쓰는지'를 보므로, 근거가 아직 유효한 날(방문일과 같은 2026-11-01)을 오늘로 고정한다. 만료 처리는 위 테스트가 본다.
-    monkeypatch.setattr(operating_evidence,'today',lambda:date(2026,11,1))
+    # 이 테스트는 '가격 칸 근거를 쓰는지'를 보므로, 근거가 유효한 날(파일에 적힌 가격 확인 날짜)을 오늘로 고정한다. 만료 처리는 위 테스트가 본다.
+    # (2026-11-29: 2026-11-01 고정은 근거를 재확인해 checked_at 이 늦어지자 '미래 근거'로 실패 — 재확인 때마다 깨지지 않게 파일 값을 쓴다.)
+    checked=operating_evidence.evidence_rows()['Q12592360']['price']['checked_at']
+    monkeypatch.setattr(operating_evidence,'today',lambda:date.fromisoformat(checked))
     from app.models import Conditions
     from app.planner import evaluate
     place=next(p for p in places('real') if p['id']=='Q12592360')
@@ -58,4 +60,4 @@ def test_cost_row_uses_the_price_field_source_not_old_general_source(monkeypatch
     plan,error=evaluate([place],c,partial=True)
     assert not error
     assert plan['costs'][0]['source']=='https://m.much.go.kr/MUCH/contents/M01020100000.do'
-    assert plan['costs'][0]['checked_at']=='2026-10-29'
+    assert plan['costs'][0]['checked_at']==checked

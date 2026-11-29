@@ -7,12 +7,19 @@
 
 ★ 지금 상태 (2026-11-29 기준)
 ----------------------------------------------------------------------
-다음에 이어서 할 일(2026-11-29 오후):
+다음에 이어서 할 일(2026-11-29 저녁, 111차 배포 뒤 사용자 요청으로 기록·커밋·푸시하고 멈춤):
   운영 = 111차(첫 화면 CLS, Version 0b12c952). fix/evidence-date-tests 는 main a85b574 로 병합(테스트만, CI 46238121316 통과).
-  다음 순서(효과 순): ① 운영 근거 10건(data/operating_evidence.json, 2곳) 실제 재확인 — 2026-11-29 부터 모두 만료(운영에서 가격 근거가 옛 일반 출처로,
-    식당 추천이 빈 칸으로 보일 수 있음). 확인 없이 날짜만 바꾸지 않는다. ② 결과 CSS 나중 받기(효과 5% 미만이면 안 함) ③ experience.js 분리
-    ④ 간헐 실패 2건(다시 나면 기록) ⑤ 첫 화면 전체가 67px 내려갔다 2.2초 뒤 돌아오는 밀림(운영 9번 중 1번, 0.07×2, 재현 못 함)
-    ⑥ 글꼴이 붙을 때 바로 시작 칩 줄 수가 바뀌는 밀림: CI Linux 대체 글꼴로 칩 3줄(152px) → SemiBold core 가 붙으면 2줄(98px) = 예시 카드 -54px(전부터 있던 것, macOS Chromium 은 처음부터 2줄)
+  다음 순서(완성도 순, 2026-11-29 저녁 사용자에게 제안):
+    ① 운영 근거 10건(data/operating_evidence.json, 2곳 — Q12592360 등) 실제 재확인 → checked_at 고침. 2026-11-29 부터 모두 만료(운영에서 가격 근거가 옛 일반 출처로,
+       식당 추천이 빈 칸으로 보일 수 있음). 사용자가 확인해야 함 — 확인 없이 날짜만 바꾸지 않는다.
+    ② 글꼴이 붙을 때 바로 시작 칩 줄 수가 바뀌는 밀림: CI Linux 대체 글꼴로 칩 3줄(152px) → SemiBold core 가 붙으면 2줄(98px) = 예시 카드 -54px
+       (전부터 있던 것, macOS Chromium 은 처음부터 2줄. 실기기 대체 글꼴에서 생기는지 먼저 확인)
+    ③ 결과 CSS 나중 받기(효과 5% 미만이면 안 함) ④ experience.js 분리
+    ⑤ 첫 화면 전체가 67px 내려갔다 2.2초 뒤 돌아오는 밀림(110차 운영 9번 중 1번, 0.07×2, 재현 못 함 — 111차 뒤 11번은 안 남) ⑥ 간헐 실패(다시 나면 기록):
+       test_iphone_layout_1127_ui::test_phone_fixed_bars_leave_room_for_content(CI 46240980361 1회), 그 전 기록의 2건
+  이 Mac 로컬 테스트: pytest 는 임시 가상환경(재부팅 때 지워질 수 있음 — python3 -m venv 뒤 pip install -r datemate/requirements-dev.txt, playwright install chromium),
+    DATEMATE_BROWSER_CHANNEL=chromium 으로 돌림. main 에서도 실패하는 2건: test_core_fonts 픽셀 비교(macOS 글자 렌더링), test_redesign_results_ui::test_delay_badges_use_the_server_judgement.
+    CI 와 같은 Linux: Docker mcr.microsoft.com/playwright/python:v1.64.0-noble(venv 없음 → pip install --break-system-packages).
   사용자 확인 필요: 아이폰 실기기에서 결과 화면, 왼쪽 회색 탭이 다른 사이트에서도 보이는지.
   모델: 작업 에이전트는 Opus 기본(Fable 은 비용 2배 — 5시간 한도를 빨리 씀).
   권한: main 병합·푸시는 ~/.claude/settings.json 의 allow(Bash(git push *)·Bash(git merge *))로 허용(2026-11-29). 배포(wrangler)는 매번 확인.

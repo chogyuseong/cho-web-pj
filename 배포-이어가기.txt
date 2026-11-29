@@ -15,7 +15,8 @@
        (전부터 있던 것, macOS Chromium 은 처음부터 2줄. 실기기 대체 글꼴에서 생기는지 먼저 확인)
     ③ 결과 CSS 나중 받기(효과 5% 미만이면 안 함) ④ experience.js 분리
     ⑤ 첫 화면 전체가 67px 내려갔다 2.2초 뒤 돌아오는 밀림(110차 운영 9번 중 1번, 0.07×2, 재현 못 함 — 111차 뒤 11번은 안 남) ⑥ 간헐 실패(다시 나면 기록):
-       test_iphone_layout_1127_ui::test_phone_fixed_bars_leave_room_for_content(CI 46240980361 1회), 그 전 기록의 2건
+       test_iphone_layout_1127_ui::test_phone_fixed_bars_leave_room_for_content(CI 46240980361·46266882048) → 원인 확인·고침(브랜치 fix/phone-bars-flaky, 아래 항목, main 병합 전).
+       남은 것: 그 전 기록의 2건(test_parking 429, test_transit_basis 30초).
   이 Mac 로컬 테스트: pytest 는 임시 가상환경(재부팅 때 지워질 수 있음 — python3 -m venv 뒤 pip install -r datemate/requirements-dev.txt, playwright install chromium),
     DATEMATE_BROWSER_CHANNEL=chromium 으로 돌림. main 에서도 실패하는 2건: test_core_fonts 픽셀 비교(macOS 글자 렌더링), test_redesign_results_ui::test_delay_badges_use_the_server_judgement.
     CI 와 같은 Linux: Docker mcr.microsoft.com/playwright/python:v1.64.0-noble(venv 없음 → pip install --break-system-packages).
@@ -23,6 +24,28 @@
   모델: 작업 에이전트는 Opus 기본(Fable 은 비용 2배 — 5시간 한도를 빨리 씀).
   권한: main 병합·푸시는 ~/.claude/settings.json 의 allow(Bash(git push *)·Bash(git merge *))로 허용(2026-11-29). 배포(wrangler)는 매번 확인.
   이 Mac(macOS): npm ci 로 wrangler 4.160.1, wrangler login(OAuth) 완료. Docker Desktop 이 켜져 있어야 배포됨(컨테이너 이미지).
+
+브랜치 fix/phone-bars-flaky(2026-11-29 밤, origin/main 76ae298 에서, 병합·배포 안 함): test_phone_fixed_bars_leave_room_for_content 간헐 실패 원인 확인.
+  앱 코드 변경 없음(테스트만), 검사 기준(스크롤 끝 틈 12px, '…로 이동' 칸 8px) 그대로.
+  ① 실패 두 번: CI 46240980361 postgres '(375, 645.17, 616.41)' = 장소 둘러보기 단계, CI 46266882048 sqlite '(320, 1472.66, 798)' = 결과 화면 첫 폭.
+  ② 원인(경합 — 테스트가 화면이 다 채워지기 전에 잼):
+     - 결과 화면: generate() 는 코스가 고른 상태가 되면 끝나지만 그 뒤 결정·후기·공유·질문 조회(/api/plans/<id>/decision·reviews·shares, /api/chat/plan)가 이어져
+       응답을 그리면 320px 에서 문서가 약 1,150px 자란다(#plan-extras +751, #results +397, 지도 칸 +364 — Docker 에서 잰 값).
+     - 장소 둘러보기: 메뉴를 누를 때 시작한 검색(/api/explore)을 기다리지 않음 — Docker 에서 첫 응답이 3초 넘게 걸리기도 함, 목록이 자라 마지막 내용이 내려감.
+     - 겹친 사정: html { scroll-behavior:smooth }(shell.css) 때문에 Linux Chromium(CI 의 chromium 채널)은 window.scrollTo 를 수백 ms 동안 부드럽게 움직이고
+       Playwright 는 scrollTo 가 돌려주는 스크롤 promise({interrupted:false})를 끝까지 기다린다 → 그 사이 도착한 내용은 '옛 끝' 아래에 남아 50ms 뒤 잰 값이 막대 밑.
+       Windows msedge 는 같은 scrollTo 가 바로 이동해 틈이 50ms 뿐이라 로컬에서는 안 났다.
+     - 앱 문제 아님: 다 그린 뒤 끝으로 스크롤하면 늘 틈이 있다(body 아래 여백 = --bottom-stack + 16px 가 그대로 따라감). 늦게 오는 조회는 정상 동작.
+  ③ 재현(임시 시험, 커밋 안 함): 시험 서버가 위 조회에 D ms 늦게 답하게(ASGI 감쌈) 하고 원래 테스트를 그대로 돌림 —
+     Docker(playwright/python:v1.64.0-noble, chromium): 결과 조회 0·60·100ms 통과, 150·250·400·700ms 는 '(320, 1566.66, 798)' 로 매번 실패(CI 와 같은 모양).
+     /api/explore 만 늦추면 200·400ms 에서 '(320, 629.47, 600.41)' 실패(CI 46240980361 과 같은 모양). Windows(msedge)는 60~250ms 늦춰도 통과(바로 스크롤이라).
+  ④ 고침(tests/test_iphone_layout_1127_ui.py): track_requests 로 끝나지 않은 요청을 세고, settle() 이 요청이 0 이고 문서 높이가 0.2초+2프레임 그대로일 때까지
+     기다린다(15초 넘으면 남은 요청 주소를 담아 실패). 스크롤은 behavior:'instant' 로, 끝으로 간 뒤 한 번 더 settle(맨 아래에서야 시작하는 조회 대비)·다시 끝으로,
+     정말 끝(scrollY+innerHeight = scrollHeight)인지도 확인한 뒤 잰다. '…로 이동'도 settle 뒤 다시 scrollIntoView 하고 잰다.
+  ⑤ 검증: 고친 뒤 같은 늦춤 재현 Docker 0~700ms 7개·Windows 0·150·400·700ms 4개 모두 통과.
+     대상 파일(4개) 반복 — Docker(Linux chromium, sqlite) 25회·Windows(.venv, msedge) 20회를 동시에 돌려(서로 CPU 부하) 모두 4 통과·실패 0.
+     한 번에 걸리는 시간 Docker 약 45초 → 26초(부드러운 스크롤을 기다리지 않아서). ruff check·format --check 통과. postgres 는 따로 안 돌림(이 테스트는 DB 차이 없음 [추정]) — CI 로 확인.
+  · 되돌리는 법: 테스트 한 파일만 바뀜 — git revert. DB·앱·배포물 변경 없음.
 
 112번째 배포(2026-11-29 22:40 무렵, Version f7807108-00b1-4c41-9d24-5a527244cafd, main 5da9c6c): 운영 근거 10건 확인일 갱신(아래 항목).
   · 배포 전 검사: main CI 46261809726 성공 5개(sqlite 38분·postgres 39분), npm run test:security fail 0. 이 Windows 컴퓨터에서 사용자가 직접 `! npx wrangler deploy`

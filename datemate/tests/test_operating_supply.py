@@ -44,8 +44,13 @@ def test_approved_menu_avoids_blocked_public_scraping(monkeypatch,tmp_path):
     assert result['source_kind']=='operator_reviewed_menu'
 
 
-def test_cost_row_uses_the_price_field_source_not_old_general_source():
+def test_cost_row_uses_the_price_field_source_not_old_general_source(monkeypatch):
+    from datetime import date
+    from app import operating_evidence
     from app.catalog import places
+    # 운영 근거(data/operating_evidence.json)는 2026-10-29 확인·30일 유효라 실제 날짜로는 2026-11-29 부터 만료돼 이 검사가 실패했다(CI 46157586111).
+    # 이 테스트는 '가격 칸 근거를 쓰는지'를 보므로, 근거가 아직 유효한 날(방문일과 같은 2026-11-01)을 오늘로 고정한다. 만료 처리는 위 테스트가 본다.
+    monkeypatch.setattr(operating_evidence,'today',lambda:date(2026,11,1))
     from app.models import Conditions
     from app.planner import evaluate
     place=next(p for p in places('real') if p['id']=='Q12592360')

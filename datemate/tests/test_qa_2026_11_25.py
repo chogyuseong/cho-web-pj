@@ -172,13 +172,22 @@ def test_travel_back_to_date_restores_the_afternoon_time_window(audit_page):
     여행 → 데이트로 돌아오면 그 값으로 돌아와야 한다(header-mode.js dateDefaults). 전에는 맞추기 전 11:00~19:00 으로 돌아가
     test_travel_mode_ui 가 브라우저 시각 11~17시에만 실패했다. 시계를 오후 2시 30분으로 고정해 언제 돌려도 같게 본다."""
     import datetime
-    page, base, _ = audit_page
+    shifted, base, _ = audit_page
+    # 2026-11-29: audit_page 화면에는 DATE_SHIFT('오늘 09:00 부터 흐르는 시계', test_functional_audit.py)가 있어, 그 위에 clock.install 을 하면
+    # 브라우저 시각이 14:30 + (09:00 - 실제 시각)이 됐다. 자정 무렵 CI(46157586111, 한국 00:00)에서는 23:20 → 17:00 시간대도 지나 11:00~19:00.
+    # 그래서 같은 브라우저에 audit_page 와 같은 설정(한국 시간대)의 새 화면을 DATE_SHIFT 없이 열고, 그 화면의 시계만 14:30 으로 고정한다(밖 요청은 audit_page 처럼 막음).
+    page = shifted.context.browser.new_page(viewport={'width': 1440, 'height': 1000}, bypass_csp=True, timezone_id='Asia/Seoul')
+    page.route('**/*', lambda route: route.continue_() if route.request.url.startswith(base) else route.abort())
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
     # 한국 시각 14:30(2026-11-28: audit_page 브라우저가 한국 시간대가 됨. 시간대 없는 now() 는 CI(UTC)에서 UTC 14:30 = 한국 23:30 이었다).
     kst = datetime.timezone(datetime.timedelta(hours=9))
     page.clock.install(time=datetime.datetime.now(kst).replace(hour=14, minute=30, second=0, microsecond=0))
-    page.evaluate("try{localStorage.removeItem('datemate-mode')}catch{}")
     page.goto(base + '/', wait_until='networkidle')
+    page.evaluate("try{localStorage.removeItem('datemate-mode')}catch{}")
+    page.reload(wait_until='networkidle')
     page.wait_for_function("typeof statusData!=='undefined'&&!!statusData&&document.querySelector('.simple-plan-form')")
+    assert page.evaluate("new Date().getHours()") == 14, '브라우저 시계는 고정한 14시여야 한다(실제 시각과 무관)'
     times = "[form.elements.start.value,form.elements.end.value]"
     assert page.evaluate(times) == ['17:00', '22:00']
     for mode in ('travel', 'date'):
@@ -186,6 +195,8 @@ def test_travel_back_to_date_restores_the_afternoon_time_window(audit_page):
         page.wait_for_function(f"document.querySelector('#mode-switch [data-mode={mode}]').getAttribute('aria-pressed')==='true'")
     assert page.evaluate(times) == ['17:00', '22:00']
     page.evaluate("try{localStorage.removeItem('datemate-mode')}catch{}")
+    assert not errors, errors
+    page.close()
 
 
 def test_explore_more_moves_focus_to_the_first_new_place(audit_page, monkeypatch):

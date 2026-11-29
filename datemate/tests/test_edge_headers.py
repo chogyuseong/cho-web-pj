@@ -89,9 +89,11 @@ def test_static_files_are_immutable_only_for_the_current_content_hash(monkeypatc
     from app.static_pages import file_version, versioned_page
     current = file_version('/static/app.js')
     # 첫 화면은 JS 를 묶음 하나로 받는다(2026-11-27 QA-14) — 페이지에는 묶음 주소, CSS 는 파일별 주소가 실린다.
+    # CSS 는 주석을 뺀 사본(static/min/, 2026-11-30)의 주소와 그 사본의 해시다(tests/test_css_strip.py).
     page = versioned_page('index.html')
     assert current and f'/static/bundles/index.js?v={file_version("/static/bundles/index.js")}' in page
-    assert f'/static/tokens.css?v={file_version("/static/tokens.css")}' in page
+    assert f'/static/min/tokens.css?v={file_version("/static/min/tokens.css")}' in page
+    assert '/static/tokens.css' not in page
     assert static_headers(monkeypatch, f'v={current}') == 'public, max-age=31536000, immutable'
     assert static_headers(monkeypatch, f'v={current}', 304) == 'public, max-age=31536000, immutable'
     for query in ('v=000000000000', '', f'v={current[:11]}'):

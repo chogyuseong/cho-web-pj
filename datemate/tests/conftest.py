@@ -50,6 +50,8 @@ from app import store
 # JS 묶음(QA-14, 2026-11-27): 운영처럼 첫 화면·공유 화면이 묶음(static/bundles/*.js) 하나를 받게, 테스트 시작 때 배포와 같은
 # 스크립트로 묶음을 만든다. node 나 cloudflare/ 가 없으면(이미지 안 등) 만들지 않고, 페이지는 원본 태그를 그대로 쓴다
 # (app/static_pages.bundled_page 는 오래되거나 없는 묶음을 쓰지 않는다). 묶음이 실제로 쓰이는지는 tests/test_js_bundle.py 가 본다.
+# 같은 스크립트가 주석을 뺀 CSS 사본(static/min/*.css, 2026-11-30)도 만들어 화면 테스트도 운영처럼 사본을 받는다.
+# 사본과 원본의 규칙이 같은지는 tests/test_css_strip.py 가 브라우저로 본다(CSS 원문을 읽는 테스트는 계속 원본을 읽는다).
 def _build_js_bundles():
     import shutil
     import subprocess

@@ -15,6 +15,7 @@
     MEASURE_EXPLORE=1  DOMContentLoaded 100ms 뒤 '장소 둘러보기'를 눌러 목록·안내가 뜰 때까지 시간도 잰다(따로 3회).
     MEASURE_COVERAGE=1 느린 조건 없이 한 번 더 열어 첫 화면에서 실행된 JS 비율(CDP precise coverage)을 잰다.
     MEASURE_WIDTH   화면 폭(기본 402). 글꼴이 붙을 때 칩 줄 수가 바뀌는 폭(390·360 등)을 볼 때(tests/font_swap_measure.py).
+    MEASURE_CSS_SOURCE=1  로컬 앱이 주석을 뺀 CSS 사본(static/min/, 2026-11-30) 대신 원본 CSS 주소를 싣는다(사본 전후 비교용).
     MEASURE_LABEL   결과에 적을 이름(예: before, after)
     MEASURE_OUT     결과 JSON 을 쓸 파일(없으면 화면에만)
 
@@ -66,6 +67,11 @@ def target():
         yield url.rstrip("/")
         return
     served = app
+    if os.getenv("MEASURE_CSS_SOURCE") == "1":
+        from app import static_pages
+
+        # versioned_page 가 부를 때마다 찾는 이름이라 바꾸면 원본 주소가 실린다
+        static_pages.minified_css = lambda url: url
     if os.getenv("MEASURE_GZIP", "1") != "0":
         from starlette.middleware.gzip import GZipMiddleware
 

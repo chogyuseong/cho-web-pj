@@ -18,8 +18,12 @@
     ③ [하지 않음 2026-11-30] 결과 CSS 나중 받기: 브랜치 perf/later-result-css(7d780a8, 병합 안 함 — 기록용으로 남김, 자세한 측정은 그 브랜치의 이 문서).
        Windows msedge 느린 조건 5회 중앙값(402px 3쌍): FCP 1,995→1,751(−12%)만 5% 넘고 DCL −1.4%·첫 화면 준비 +2.5%·later:ready +0.9%, CLS 같음.
        대가가 큼(첫 화면 규칙 110개를 first-screen.css 로 복사 — 원본 고칠 때마다 함께, template·로더). 준비가 빨라지지 않아 하지 않기로 판단.
-       대신: 배포할 때 CSS 주석 빼고 보내기(첫 화면 CSS gzip 약 62KB 중 약 27KB 가 주석 [그 브랜치 측정], 스타일 없는 순간 위험 없음) → 다음 할 일.
+       대신: 배포할 때 CSS 주석 빼고 보내기(첫 화면 CSS gzip 약 62KB 중 약 27KB 가 주석 [그 브랜치 측정], 스타일 없는 순간 위험 없음) → 아래 ③-1 로 함.
        측정 주의: js_split_measure.py 의 MEASURE_ABORT(page.route)를 걸면 아무것도 끊지 않아도 DCL 2,507→1,966 — 느린 회선 흉내 일부가 빠져 '상한' 값은 못 씀.
+    ③-1 [만듦 2026-11-30, Windows — 브랜치 perf/strip-css-comments, 병합·배포 안 함] 배포할 때 CSS 주석 빼고 보내기(아래 브랜치 항목).
+       첫 화면 CSS 13개 전송 gzip 96.8KB → 49.4KB(−49%), brotli(11) 79.5KB → 40.9KB. 느린 조건 5회 중앙값 3쌍(402px, msedge, 번갈아 잼):
+       FCP 약 2,000 → 1,735ms(−13%), DCL 2,553 → 2,354(−8%), 첫 화면 준비 3,041 → 2,867(−6%), later:ready 3,890 → 3,644(−6%), CLS 같음.
+       다음: main 병합 → 배포 → 운영 측정(MEASURE_URL=운영). 배포 뒤 /static/min/*.css 200·text/css, 페이지 링크가 /static/min/ 인지 확인.
     ④ experience.js 분리
     ⑤ 첫 화면 전체가 67px 내려갔다 2.2초 뒤 돌아오는 밀림(110차 운영 9번 중 1번, 0.07×2, 재현 못 함 — 111차 뒤 11번은 안 남) ⑥ 간헐 실패(다시 나면 기록):
        test_iphone_layout_1127_ui::test_phone_fixed_bars_leave_room_for_content(CI 46240980361·46266882048) → 원인 확인·고침(브랜치 fix/phone-bars-flaky, 아래 항목,
@@ -31,6 +35,43 @@
   모델: 작업 에이전트는 Opus 기본(Fable 은 비용 2배 — 5시간 한도를 빨리 씀).
   권한: main 병합·푸시는 ~/.claude/settings.json 의 allow(Bash(git push *)·Bash(git merge *))로 허용(2026-11-29). 배포(wrangler)는 매번 확인.
   이 Mac(macOS): npm ci 로 wrangler 4.160.1, wrangler login(OAuth) 완료. Docker Desktop 이 켜져 있어야 배포됨(컨테이너 이미지).
+
+브랜치 perf/strip-css-comments(2026-11-30, Windows 컴퓨터, origin/main 798898a 에서, 병합·배포 안 함): 사용자에게 보내는 CSS 에서 주석 빼기(다음 할 일 ③-1).
+  ① 방식: cloudflare/build-edge-pages.mjs(wrangler 의 custom build — 배포·wrangler dev 마다, docker build 보다 먼저 돎)가 JS 묶음과 같은 자리에서
+     static/ 바로 아래 *.css 15개마다 사본 static/min/<이름>.css 를 쓴다(writeStrippedCss, .gitignore — 커밋 안 함). 엣지 assets(datemate/static)와
+     컨테이너 이미지(Dockerfile 의 COPY datemate/static)에 둘 다 들어가 컨테이너가 깨어 있어도 같은 파일. 페이지는 /static/<이름>.css 를 /static/min/<이름>.css?v=<사본 해시>로
+     싣는다 — 사본 맨 위 두 줄 머리(CSS_HEADER_FIRST_LINE + 원본 해시)가 지금 원본과 같을 때만(JS 묶음의 bundleHeader 와 같은 방식, 앱 static_pages.minified_css·
+     엣지 minifiedCss 가 같은 규칙). 원본을 고치면 사본이 오래돼 원본 주소로 돌아간다 = uvicorn 로컬 개발은 원본 그대로, conftest 가 시작 때 만들어 테스트는 운영과 같은 사본.
+     url() 은 모두 /static/fonts/… 절대 주소라 폴더가 바뀌어도 그대로. vendor/leaflet.css(나중에 JS 가 붙임)는 손대지 않음.
+  ② 줄이는 규칙(stripCss, 의존성 없음 — 약 90줄): CSS Syntax Level 3 토큰 경계를 따라 주석을 지우고 공백 덩어리를 한 칸(줄바꿈이 있었으면 줄바꿈)으로.
+     문자열·따옴표 없는 url(…)·역슬래시 이스케이프(16진 뒤 공백 한 칸 포함)는 글자 그대로, 지우면 토큰이 붙는 곳(a/**/b)은 '/**/' 를 남김(지금 CSS 에는 0곳).
+     사용자 정의 속성(--이름: 값)의 값은 글자 그대로 — 처음엔 줄였는데 브라우저 비교에서 걸림: Chromium 은 값 원문을 공백 덩어리·주석까지 간직한다('--y: a /* c */ b' 의 cssText 가 그대로).
+     지금 CSS 에는 그런 값이 없어 결과는 같았지만, 나중에 여러 줄 값을 쓰면 getPropertyValue 가 달라질 수 있어 막음.
+     새 npm 의존성 대신 직접 쓴 까닭: 검증된 압축기(esbuild·lightningcss·csso)는 주석 말고도 규칙·값을 고쳐 써서(합치기·색 줄이기 등) '계산값 그대로'를 따로 증명해야 하고,
+     esbuild 는 wrangler 의 하위 의존성이라 바로 쓰려면 잠금 파일에 직접 의존성을 더해야 함. { } ; , 둘레 공백까지 빼도 gzip 1.2KB 더 줄 뿐(주석 몫의 2%)이라 안 함.
+  ③ 전송량(node zlib, 첫 화면 index.html 의 CSS 13개 합, 원본 → 사본): 원문 360.0KB → 254.2KB, gzip(6) 96.8KB → 49.4KB(−49%), gzip(9) 96.6 → 49.2KB,
+     brotli(4) 99.6 → 51.4KB, brotli(11) 79.5 → 40.9KB. 공유 화면 CSS 6개 gzip 18.7 → 11.8KB(−37%). 측정 도구가 잰 CSS 전송(로컬 gzip) 99,447 → 53,034B.
+     가장 큰 몫: redesign.css gzip 28.3 → 12.9KB, results.css 22.9 → 9.5KB. (예전 '62KB 중 27KB' 는 perf/later-result-css 가 결과 규칙을 옮긴 뒤 10개 기준이라 수가 다름.)
+  ④ 속도(tests/js_split_measure.py, 느린 조건 — 지연 150ms·1.6Mbps·CPU 4배, 402px, msedge, 5회 중앙값, MEASURE_ABORT 없음). 새 MEASURE_CSS_SOURCE=1 로 같은 코드에서
+     원본 주소를 싣게 해 번갈아 잼(before-1 은 고치기 전 코드): 순서 before-1 · after-1 · before-2 · after-2 · before-3 · after-3.
+       DCL        before 2,567 · 2,558 · 2,535   after 2,395 · 2,328 · 2,340   (평균 2,553 → 2,354, −7.8%)
+       첫 화면 준비 before 3,057 · 3,052 · 3,014   after 2,900 · 2,853 · 2,849   (3,041 → 2,867, −5.7%)
+       FCP        before 1,996 · 2,000 · 2,008   after 1,728 · 1,724 · 1,752   (2,001 → 1,735, −13.3%)
+       CSS 응답 끝 1,491 · 1,498 · 1,486 → 1,124 · 1,119 · 1,152(−24%), load 3,908 → 3,666, later:ready 3,890 → 3,644(−6%), CLS 0.0005~0.0006 같음, 페이지 오류 0.
+  ⑤ 계산값이 같은지: tests/css_snapshot.py(모든 요소·가상 요소의 getComputedStyle 전 속성·상자·스크린샷·Tab/hover 표본, 허용 오차 0)로 원본(측정용 플러그인으로
+     minified_css 를 끈 것) ↔ 사본을 390·1440px 15장면 30캡처 비교 → 계산값·상자·상태 표본 차이 0. 스크린샷은 results-print 만 307·152 픽셀 다름 —
+     사본끼리 두 번 찍어도 같은 307·152 픽셀이 달라(인쇄 화면이 찍을 때마다 둘 중 하나로 그려짐) CSS 와 무관. 'conditions' 장면은 양쪽 모두 실패:
+     .condition-toggle 단추가 지금 화면에 없음(도구가 예전 화면 기준 — 이번 변경과 무관, 고치지 않음).
+  ⑥ 검사: 새 tests/test_css_strip.py 8개 — ㉮ 경계 사례 26개(문자열 속 '/*'·이스케이프한 따옴표·url(/x/*y*/.png)·url( "…" )·16진 이스케이프 공백·@supports·@media·CRLF·
+     사용자 정의 속성 값·끝나지 않은 주석)의 기대 출력 ㉯ 같은 사례를 브라우저(CSSStyleSheet.replaceSync)로 읽은 규칙 cssText 가 원본과 같음 ㉰ 디스크의 사본 15개가
+     지금 원본의 머리로 시작하고 주석이 남지 않으며 브라우저가 읽은 규칙 목록이 원본과 글자까지 같음(운영이 보내는 것 = 테스트가 원문으로 읽는 것)
+     ㉱ /·/shared·/feedback 의 CSS 링크가 모두 사본 주소·사본 해시, 200·text/css ㉲ 앱과 엣지 페이지가 같음 ㉳ 머리 글이 두 쪽 같음 ㉴ 사본이 오래되거나 없으면 두 쪽 모두 원본 주소
+     (vendor/ 아래는 사본 안 만듦) ㉵ static/min 이 git 에 안 들어감. 바뀐 기존 테스트(약하게 하지 않음 — 주소만 사본으로): test_asset_versions(min/plan-map.css·min/style.css 해시),
+     test_edge_headers(min/tokens.css 해시 + 원본 주소가 없음), cloudflare/edge.test.mjs(writeStrippedCss 뒤 페이지 = 묶은 페이지의 CSS 주소만 /static/min/ 로, 사본 CSS 의 1년 캐시·text/css).
+     test_core_fonts 는 static/*.css 원본(주석 포함)을 계속 읽음 — static_pages.py 새 주석의 한글도 core 에 있음(통과).
+     결과(Windows .venv, msedge, sqlite): 전체 pytest 1,756 통과·1 건너뜀(30분), node --test(npm run test:security 와 같은 두 파일) 27 통과. postgres·Linux 는 CI 로 확인.
+  ⑦ 되돌리는 법: static/min/ 을 지우면 원본을 보냄(임시). 아예: writeEdgePages 의 writeStrippedCss 호출을 빼고 배포. DB 변경 없음.
+  ⑧ 배포 때 볼 것: 운영 / 의 CSS 링크가 /static/min/…?v= 이고 200·immutable, 화면 모양(첫 화면·결과·공유·피드백) 그대로, js_split_measure.py(MEASURE_URL=운영)로 FCP·준비.
 
 브랜치 fix/phone-bars-flaky(2026-11-29 밤, origin/main 76ae298 에서, 병합·배포 안 함): test_phone_fixed_bars_leave_room_for_content 간헐 실패 원인 확인.
   앱 코드 변경 없음(테스트만), 검사 기준(스크롤 끝 틈 12px, '…로 이동' 칸 8px) 그대로.

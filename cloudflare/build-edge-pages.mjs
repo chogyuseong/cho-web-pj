@@ -4,9 +4,10 @@
 //
 // Same output as datemate/app/static_pages.py versioned_page(): every /static/*.js|css
 // address gets ?v=<first 12 hex of the file's SHA-256>, so a deploy changes the addresses.
-// It also writes the JS bundles (static/bundles/*.js, see "JS 묶기" below) before building the pages.
+// It also writes the JS bundles (static/bundles/*.js, see "JS 묶기" below) and the comment-stripped CSS copies
+// (static/min/*.css, see "CSS 주석 빼고 보내기") before building the pages; the pages then point at those files.
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -115,10 +116,165 @@ export function bundledPage(name, html, root = DATEMATE_ROOT) {
   return html;
 }
 
+// ── CSS 주석 빼고 보내기(2026-11-30, perf/strip-css-comments) ─────────────────────────────────────────
+// 왜: 첫 화면 CSS 13개(원본 약 360KB)의 절반 가까이가 개발자용 한국어 설명 주석이라, 압축해도 전송량(gzip 약 97KB)의 절반이 주석이었다.
+//     느린 회선에서는 CSS 를 다 받아야 화면이 그려지므로(렌더링 차단) 그만큼 첫 화면이 늦다. 측정: 배포-이어가기.txt 의 perf/strip-css-comments.
+// 무엇을: static/ 바로 아래 *.css 마다 주석을 빼고 공백 덩어리를 한 칸(줄바꿈이 있었으면 줄바꿈 하나)으로 줄인 사본을
+//     static/min/<이름>.css 에 쓴다(writeStrippedCss). 페이지를 만들 때 /static/<이름>.css 주소를 그 사본 주소로 바꾼다.
+//     원본 CSS 는 그대로다 — 사람이 고치고 테스트가 읽는 곳은 계속 원본이다. 사본은 커밋하지 않는다(.gitignore).
+// 줄이는 규칙(stripCss): CSS Syntax Level 3 의 토큰 경계를 따라 토큰 줄이 원본과 같게 한다 — 주석은 토큰을 나누기만 하고,
+//     공백 덩어리는 길이와 상관없이 공백 토큰 하나다.
+//   · 문자열("…", '…')과 따옴표 없는 url(…) 은 글자 그대로 둔다(그 안의 '/*' 는 주석이 아니다). 역슬래시 이스케이프도 그대로
+//     (16진 이스케이프 뒤에 붙은 공백 한 칸은 이스케이프의 일부라 줄이지 않는다).
+//   · 주석을 지워 앞뒤 글자가 붙으면 다른 토큰이 될 수 있는 곳(예: a/**/b → ab)에는 빈 주석 '/**/' 를 남긴다.
+//   · 사용자 정의 속성(--이름: 값)의 값은 글자 그대로 둔다 — 브라우저가 값 원문을 공백·주석까지 간직해 JS 가 읽는 값이 달라질 수 있다.
+//   · { } ; , 둘레 공백까지 빼면 gzip 으로 1KB 남짓 더 줄 뿐이라(주석 빼기 49KB 의 2%) 하지 않았다.
+// 결과가 같은지: tests/test_css_strip.py 가 브라우저에서 원본과 사본을 각각 읽어 규칙 목록(cssText)이 모두 같은지 본다.
+// 오래된 사본 막기: 사본 맨 위에 원본 내용 해시를 적고(cssHeader), 페이지를 만들 때 그 머리가 지금 원본과 같을 때만 사본 주소를 쓴다.
+//     다르거나 없으면 원본 주소 그대로다(개발 중 CSS 를 고쳐도 예전 사본을 보내지 않는다). 앱(static_pages.py minified_css)도 같은 규칙이다.
+// 끄려면: static/min/ 을 지우면 원본을 보낸다. 아예 끄려면 writeEdgePages 의 writeStrippedCss 호출을 뺀다.
+export const CSS_DIR = "min";
+export const CSS_HEADER_FIRST_LINE = "/* datemate css: comments stripped by cloudflare/build-edge-pages.mjs; do not edit, not committed.";
+const CSS_WS = /[ \t\n\r\f]/;
+const CSS_HEX = /[0-9A-Fa-f]/;
+const CSS_NAME = /[A-Za-z0-9_\-\u0080-￿\\]/;
+// 주석을 지워도 토큰이 붙지 않는 글자: 이 글자는 늘 혼자 토큰이다. 뒤쪽 글자로는 '(' 를 빼야 한다(이름 + '(' = 함수 토큰).
+const CSS_ALONE = "{}()[];,:";
+// 선언의 맨 앞에 온 사용자 정의 속성 이름과 ':'(이름 안의 이스케이프 포함).
+const CSS_CUSTOM = /^--(?:[A-Za-z0-9_\-\u0080-￿]|\\[^\n\r\f])*[ \t\n\r\f]*:/;
+
+export function stripCss(css) {
+  const n = css.length;
+  let out = "";
+  let space = null; // 미뤄 둔 공백: null | " " | "\n"
+  let comment = false; // 마지막 글 뒤에 지운 주석이 있음(공백 없이)
+  const emit = (text) => {
+    if (space !== null) {
+      if (out) out += space;
+      space = null;
+    } else if (comment) {
+      const a = out[out.length - 1];
+      const b = text[0];
+      if (a !== undefined && !CSS_ALONE.includes(a) && !(CSS_ALONE.includes(b) && b !== "(")) out += "/**/";
+    }
+    comment = false;
+    out += text;
+  };
+  let i = 0;
+  while (i < n) {
+    const c = css[i];
+    if (c === "/" && css[i + 1] === "*") {
+      const end = css.indexOf("*/", i + 2);
+      i = end < 0 ? n : end + 2;
+      if (space === null) comment = true;
+      continue;
+    }
+    if (CSS_WS.test(c)) {
+      let j = i;
+      let newline = false;
+      while (j < n && CSS_WS.test(css[j])) {
+        if (css[j] !== " " && css[j] !== "\t") newline = true;
+        j++;
+      }
+      space = newline || space === "\n" ? "\n" : " ";
+      comment = false;
+      i = j;
+      continue;
+    }
+    let j = i + 1;
+    const custom = c === "-" && css[i + 1] === "-" && (!out || "{;(".includes(out[out.length - 1])) ? CSS_CUSTOM.exec(css.slice(i, i + 300)) : null;
+    if (custom) {
+      // 사용자 정의 속성(--이름: 값): 브라우저가 값의 원문(공백 덩어리·주석까지)을 그대로 간직하고 getPropertyValue 로 돌려주므로
+      // 이름부터 그 선언이 끝나는 ';'·'}'·')'(괄호 깊이 0) 바로 앞까지 글자 그대로 둔다. 문자열·주석 안의 ';' 는 끝이 아니다.
+      let depth = 0;
+      j = i + custom[0].length;
+      while (j < n) {
+        const d = css[j];
+        if (d === "/" && css[j + 1] === "*") {
+          const end = css.indexOf("*/", j + 2);
+          j = end < 0 ? n : end + 2;
+        } else if (d === '"' || d === "'") {
+          j++;
+          while (j < n && css[j] !== d && css[j] !== "\n") j += css[j] === "\\" ? 2 : 1;
+          j++;
+        } else if (d === "\\") j += 2;
+        else if (d === "(" || d === "[" || d === "{") { depth++; j++; }
+        else if (d === ")" || d === "]" || d === "}") {
+          if (depth === 0) break;
+          depth--;
+          j++;
+        } else if (d === ";" && depth === 0) break;
+        else j++;
+      }
+      j = Math.min(j, n);
+    } else if (c === '"' || c === "'") {
+      // 문자열: 같은 따옴표나 (이스케이프 안 된) 줄바꿈까지. 역슬래시는 다음 글자(CRLF 면 둘)와 함께 건너뛴다.
+      while (j < n && css[j] !== c && css[j] !== "\n" && css[j] !== "\r" && css[j] !== "\f") {
+        j += css[j] === "\\" ? (css[j + 1] === "\r" && css[j + 2] === "\n" ? 3 : 2) : 1;
+      }
+      if (css[j] === c) j++;
+    } else if (c === "\\") {
+      if (CSS_HEX.test(css[j] ?? "")) {
+        const stop = j + 6;
+        while (j < stop && CSS_HEX.test(css[j] ?? "")) j++;
+        if (css[j] === "\r" && css[j + 1] === "\n") j += 2;
+        else if (CSS_WS.test(css[j] ?? "")) j++;
+      } else if (j < n) j++;
+    } else if ((c === "u" || c === "U") && /^url\($/i.test(css.slice(i, i + 4)) && !CSS_NAME.test(css[i - 1] ?? " ")) {
+      let k = i + 4;
+      while (k < n && CSS_WS.test(css[k])) k++;
+      if (css[k] !== '"' && css[k] !== "'") {
+        // 따옴표 없는 url(…): ')' 까지 그대로(안의 공백·'/*' 도). 역슬래시는 다음 글자와 함께.
+        while (k < n && css[k] !== ")") k += css[k] === "\\" ? 2 : 1;
+        j = Math.min(k + 1, n);
+      } else j = i + 4; // url( + 따옴표 = 함수 토큰 — 'url(' 까지만 내보내고 나머지는 평소처럼
+    }
+    emit(css.slice(i, j));
+    i = j;
+  }
+  return out + "\n";
+}
+
+export function cssHeader(name, root = DATEMATE_ROOT) {
+  const hash = sourceHash(root, name);
+  return hash ? `${CSS_HEADER_FIRST_LINE}\n   source: ${name}=${hash} */\n` : null;
+}
+
+// 배포 때 사본을 쓴다(writeEdgePages 가 페이지보다 먼저 부른다). 쓴 파일 경로 목록을 돌려준다.
+export function writeStrippedCss(root = DATEMATE_ROOT) {
+  const dir = path.join(root, "static");
+  if (!existsSync(dir)) return [];
+  const written = [];
+  for (const name of readdirSync(dir).filter((file) => file.endsWith(".css")).sort()) {
+    const header = cssHeader(name, root);
+    if (!header) continue;
+    const text = readFileSync(path.join(dir, name), "utf8").replace(/^﻿/, "");
+    const file = path.join(dir, CSS_DIR, name);
+    const copy = header + stripCss(text);
+    mkdirSync(path.dirname(file), { recursive: true });
+    // 같으면 다시 쓰지 않는다(wrangler dev 가 static/ 을 지켜보다 바뀐 파일마다 다시 빌드한다).
+    if (!existsSync(file) || readFileSync(file, "utf8") !== copy) writeFileSync(file, copy);
+    written.push(`${CSS_DIR}/${name}`);
+  }
+  return written;
+}
+
+// /static/<이름>.css(static 바로 아래) → 머리가 지금 원본과 같은 사본이 있으면 /static/min/<이름>.css, 아니면 그대로.
+export function minifiedCss(url, root = DATEMATE_ROOT) {
+  const match = /^\/static\/([^/]+\.css)$/.exec(url);
+  if (!match) return url;
+  const header = cssHeader(match[1], root);
+  const file = path.join(root, "static", CSS_DIR, match[1]);
+  if (!header || !existsSync(file)) return url;
+  if (!readFileSync(file).subarray(0, Buffer.byteLength(header)).equals(Buffer.from(header))) return url;
+  return `/static/${CSS_DIR}/${match[1]}`;
+}
+
 export function versionedPage(name, root = DATEMATE_ROOT) {
   // Python's read_text() turns \r\n and \r into \n; the hashes use the raw bytes.
   const html = bundledPage(name, readFileSync(path.join(root, "static", name), "utf8").replace(/\r\n?/g, "\n"), root);
-  return html.replace(/(\/static\/[^\s"'<>?]+\.(?:js|css))/g, (url) => {
+  return html.replace(/(\/static\/[^\s"'<>?]+\.(?:js|css))/g, (found) => {
+    const url = minifiedCss(found, root);
     const file = path.join(root, ...url.split("/").filter(Boolean));
     if (!existsSync(file) || !statSync(file).isFile()) return url;
     return url + "?v=" + createHash("sha256").update(readFileSync(file)).digest("hex").slice(0, 12);
@@ -132,7 +288,9 @@ export function buildEdgePages(root = DATEMATE_ROOT) {
 export function writeEdgePages(output = OUTPUT, root = DATEMATE_ROOT) {
   // 묶음을 먼저 써야 페이지가 묶음 태그(와 그 ?v= 해시)를 쓴다. 묶음은 static/ 아래라 Workers 정적 파일과
   // 컨테이너 이미지(.dockerignore 의 datemate/static/**)에 함께 들어간다 — wrangler 는 이 build 를 docker build 보다 먼저 돌린다.
+  // 주석을 뺀 CSS 사본(static/min/)도 같은 까닭으로 페이지보다 먼저 쓴다.
   writeBundles(root);
+  writeStrippedCss(root);
   const pages = buildEdgePages(root);
   mkdirSync(path.dirname(output), { recursive: true });
   writeFileSync(output, "// Generated by cloudflare/build-edge-pages.mjs. Do not edit; not committed.\n"

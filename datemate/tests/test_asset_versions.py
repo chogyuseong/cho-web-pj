@@ -9,11 +9,13 @@ from app.main import app
 # 2026-11-28 QA-19: 첫 화면은 묶음이 둘이다 — 바로 받는 bundles/index.js(app.js 등)와 나중에 받는 bundles/index-2.js(maps.js 등,
 # template#later-scripts 안). 예전에는 한 묶음 안에서 maps.js 가 app.js 보다 앞이었다. 지금 app.js 는 나중 묶음의 이름을
 # DatemateLater 를 기다린 뒤에만 쓴다(tests/test_js_split.py). 두 주소 모두 ?v= 가 붙어야 배포 뒤 예전 파일과 섞이지 않는다.
+# 2026-11-30: CSS 는 주석을 뺀 사본(static/min/<이름>.css)을 받는다 — ?v= 는 사본의 해시(원본이 바뀌면 사본을 다시 만들어 바뀐다,
+# 사본이 오래되면 원본 주소로 돌아간다: tests/test_css_strip.py).
 def test_home_revalidates_script_dependencies_after_changes():
     with TestClient(app) as client:
         response=client.get('/')
         assert response.headers['cache-control']=='no-store'
-        for name in ('bundles/index.js','bundles/index-2.js','plan-map.css'):
+        for name in ('bundles/index.js','bundles/index-2.js','min/plan-map.css'):
             version=hashlib.sha256((ROOT/'static'/name).read_bytes()).hexdigest()[:12]
             url=f'/static/{name}?v={version}'
             assert url in response.text
@@ -31,7 +33,7 @@ def test_shared_page_revalidates_script_dependencies_after_changes():
         response=client.get('/shared')
         assert response.headers['cache-control']=='no-store'
         assert response.headers['referrer-policy']=='no-referrer'
-        for name in ('bundles/shared.js','style.css'):
+        for name in ('bundles/shared.js','min/style.css'):
             version=hashlib.sha256((ROOT/'static'/name).read_bytes()).hexdigest()[:12]
             url=f'/static/{name}?v={version}'
             assert url in response.text

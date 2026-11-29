@@ -8,17 +8,29 @@
 ★ 지금 상태 (2026-11-29 기준)
 ----------------------------------------------------------------------
 다음에 이어서 할 일(2026-11-29 오후):
-  운영 = 110차(글꼴) 그대로. fix/evidence-date-tests 는 main a85b574 로 병합(테스트만 → 배포 없음, CI 46238121316 통과).
-  perf/first-screen-cls(아래 기록): 첫 화면 CLS 0.0765 → 0.0002(로컬). 브랜치 CI 결과·병합·111차 배포는 사용자 결정 대기.
+  운영 = 111차(첫 화면 CLS, Version 0b12c952). fix/evidence-date-tests 는 main a85b574 로 병합(테스트만, CI 46238121316 통과).
   다음 순서(효과 순): ① 운영 근거 10건(data/operating_evidence.json, 2곳) 실제 재확인 — 2026-11-29 부터 모두 만료(운영에서 가격 근거가 옛 일반 출처로,
     식당 추천이 빈 칸으로 보일 수 있음). 확인 없이 날짜만 바꾸지 않는다. ② 결과 CSS 나중 받기(효과 5% 미만이면 안 함) ③ experience.js 분리
     ④ 간헐 실패 2건(다시 나면 기록) ⑤ 첫 화면 전체가 67px 내려갔다 2.2초 뒤 돌아오는 밀림(운영 9번 중 1번, 0.07×2, 재현 못 함)
     ⑥ 글꼴이 붙을 때 바로 시작 칩 줄 수가 바뀌는 밀림: CI Linux 대체 글꼴로 칩 3줄(152px) → SemiBold core 가 붙으면 2줄(98px) = 예시 카드 -54px(전부터 있던 것, macOS Chromium 은 처음부터 2줄)
   사용자 확인 필요: 아이폰 실기기에서 결과 화면, 왼쪽 회색 탭이 다른 사이트에서도 보이는지.
   모델: 작업 에이전트는 Opus 기본(Fable 은 비용 2배 — 5시간 한도를 빨리 씀).
-  권한: main 으로의 병합·푸시는 Claude Code 자동 권한 검사가 막음 → 사용자가 직접 하거나 권한 규칙을 더함(2026-11-29).
+  권한: main 병합·푸시는 ~/.claude/settings.json 의 allow(Bash(git push *)·Bash(git merge *))로 허용(2026-11-29). 배포(wrangler)는 매번 확인.
+  이 Mac(macOS): npm ci 로 wrangler 4.160.1, wrangler login(OAuth) 완료. Docker Desktop 이 켜져 있어야 배포됨(컨테이너 이미지).
 
-브랜치 perf/first-screen-cls(2026-11-29, 커밋 63daf0d, 병합·배포 전): 첫 화면 CLS 0.165 중 큰 몫(0.076) 제거.
+111번째 배포(2026-11-29 18:33 무렵, Version 0b12c952-f713-46c5-bdac-1aec9111e6f7, main d704703 = perf/first-screen-cls 병합): 첫 화면 CLS 0.0765 → 0.0002.
+  · 배포 전 검사: 브랜치 CI 46244774923(4b44c9c) 성공 5개(sqlite 37분·postgres 33분). 병합 뒤 npm run test:security 27 통과 → npx wrangler deploy(이 Mac 에서 처음, 파일 61개 —
+    33개는 이미 있음. 바뀐 파일보다 많은 것은 Windows 체크아웃과 줄바꿈 등이 달라 내용 해시가 달라진 것 [추정]).
+  · 실수와 복구: 배포 직후 /line.css·/app.js 처럼 /static/ 없이 확인해 404 를 보고 '정적 파일 전부 404'로 오판 → 110차(e1a8087e)로 wrangler rollback(약 1~2분) →
+    되돌린 뒤에도 같아 HTML 의 실제 주소(/static/...)를 보고 오판을 알아챔 → 111차 버전을 wrangler rollback 0b12c952 로 다시 올림(다시 올리기 = 같은 버전, 새 업로드 없음).
+    두 버전 모두 정상이라 사용자 영향 없음. 정적 파일은 /static/ 아래다(wrangler.jsonc assets.directory = ./datemate/static 이지만 HTML 은 /static/ 경로로 부름).
+  · 운영 확인: / 의 /static/ 자원 16개 모두 200, /shared·/feedback·/api/status 200, HTML 에 #hero-quick[data-placeholder inert], 묶음 index.js?v=0987a6c9a140 에 removeAttribute 있음.
+    브라우저(402·1440px): 칩 넷 보임(visibility visible·inert false), 여행 ↔ 데이트 칩 바뀜, 첫 칩 → 강릉 묶음 배너(#preset-tags), 페이지·콘솔 오류 0.
+  · 운영 측정(js_split_measure.py, MEASURE_URL=운영, chromium, 느린 조건 5회 중앙값): CLS 0.0002(110차 0.165), 준비 뒤 CLS 0, DCL 3,979·준비 4,732·FCP 1,936·later:ready 5,183·load 5,190ms
+    (110차 msedge 기록 DCL 3,801·준비 4,591·later:ready 5,028 — 브라우저·시각이 달라 직접 비교는 어려움). 따로 6번 연 layout-shift 기록도 모두 0.0002.
+  · 되돌리는 법: npx wrangler rollback e1a8087e-ae08-495a-9d99-9814d3b3ebeb(110차) 또는 git revert d704703 후 배포.
+
+브랜치 perf/first-screen-cls(2026-11-29, 커밋 63daf0d·4b44c9c, main d704703 로 병합, 111차로 배포됨): 첫 화면 CLS 0.165 중 큰 몫(0.076) 제거.
   ① 원인(운영, 402px·느린 조건, layout-shift 의 sources): index.html 의 #hero-quick(.hero-start)이 비어 있다가 theme-cards.js renderHeroQuick 이 칩 넷을 그리면
      0 → 98px 커져 아래 .hero-preview(예시 카드)가 279 → 377px 로 밀림(0.0763). 109·110차 기록의 '0.089 = 500~700 굵기 글꼴이 붙을 때'는 오늘 운영 9번 측정에서
      가격 글자 폭 변화 0.0002 뿐(core 글꼴 뒤로 줄어든 것 [추정]). 따로 9번 중 1번, .hero 전체가 71 → 138px 로 내려갔다 2.2초 뒤 돌아옴(0.07×2) — 원인 못 찾음(재현 안 됨).

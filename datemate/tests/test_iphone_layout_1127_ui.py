@@ -10,6 +10,8 @@
 5. 지역 선택: 동네 칩과 '데이트할 지역' 제목 사이 틈 없음, 지역 칸과 '검색' 단추 높이 다름, '지도에서 고르기'가 칸에 붙음.
 """
 
+import time
+
 from test_functional_audit import audit_page, generate  # noqa: F401  (pytest fixture)
 
 PHONES = (320, 375, 402, 430)
@@ -54,33 +56,71 @@ def bottom_bar_top(page):
         .filter(e=>e.getClientRects().length&&getComputedStyle(e).position==='fixed').map(e=>e.getBoundingClientRect().top))""")
 
 
-def assert_clears_bar(page, selector, width):
-    """스크롤 끝에서 마지막 내용, '…로 이동'한 칸이 모두 고정 막대 위에 틈을 두고 보인다."""
+def track_requests(page):
+    """아직 끝나지 않은 요청 모음(settle 이 본다). 화면 쪽 조회가 모두 끝나야 문서 높이가 정해진다."""
+    pending = set()
+    # Playwright 는 내장 함수(set.add)를 처리기로 받지 못해 lambda 로 감싼다.
+    page.on("request", lambda request: pending.add(request))
+    page.on("requestfinished", lambda request: pending.discard(request))
+    page.on("requestfailed", lambda request: pending.discard(request))
+    return pending
+
+
+# 문서 높이가 0.2초(그 사이 화면 갱신 여러 번) 동안 그대로인지. 응답을 받은 뒤 그리는 일(렌더·지도)까지 끝났는지 본다.
+STABLE_HEIGHT = """async ()=>{const h=()=>document.documentElement.scrollHeight;const before=h();
+    await new Promise(r=>setTimeout(r,200));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return h()===before;}"""
+
+
+def settle(page, pending, timeout=15):
+    """뒤따르는 조회가 모두 끝나고 문서 높이가 멈출 때까지 기다린다(2026-11-29 fix/phone-bars-flaky).
+    결과 화면은 generate() 가 끝난 뒤에도 결정·후기·공유·질문 조회(plan-detail.js #plan-extras 등)가 이어져 320px 에서 문서가
+    약 1,100px 더 자라고, 장소 둘러보기는 메뉴를 누를 때 시작한 검색(/api/explore)이 늦게 와 목록이 자란다. 예전 검사는 스크롤 뒤
+    50ms 만 기다려, 그 응답이 '맨 아래로 스크롤 → 잼' 사이에 오면 늘어난 내용이 막대 밑에 있는 것처럼 재졌다(CI 46240980361 ·
+    46266882048: 375 의 645 > 604, 320 의 1472 > 786)."""
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if not pending and page.evaluate(STABLE_HEIGHT):
+            return
+        page.wait_for_timeout(50)
+    raise AssertionError(("화면이 멈추지 않음", sorted(r.url for r in pending)))
+
+
+def assert_clears_bar(page, selector, width, pending):
+    """스크롤 끝에서 마지막 내용, '…로 이동'한 칸이 모두 고정 막대 위에 틈을 두고 보인다.
+    스크롤은 instant 로 한다: html 의 scroll-behavior:smooth 때문에 Linux Chromium 은 scrollTo 를 수백 ms 에 걸쳐 움직이고
+    (Windows msedge 는 바로 이동) 그동안 자란 내용은 옛 끝 아래에 남는다. 다 그린 화면의 끝이 사용자가 보는 끝이다."""
+    settle(page, pending)
     bar = bottom_bar_top(page)
     assert bar < page.evaluate("innerHeight"), width
-    page.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
-    page.wait_for_timeout(50)
-    last = page.evaluate("""()=>{const kids=[...document.body.children].filter(e=>e.getClientRects().length&&getComputedStyle(e).position!=='fixed');
-        return Math.max(...kids.map(e=>e.getBoundingClientRect().bottom));}""")
+    page.evaluate("window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'})")
+    # 맨 아래에 와서야 보이는 칸이 조회를 시작하면(IntersectionObserver 로 나중에 받는 칸) 그것까지 기다린 뒤 다시 끝으로.
+    settle(page, pending)
+    page.evaluate("window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'})")
+    state = page.evaluate("""()=>{const kids=[...document.body.children].filter(e=>e.getClientRects().length&&getComputedStyle(e).position!=='fixed');
+        return {last:Math.max(...kids.map(e=>e.getBoundingClientRect().bottom)),atEnd:Math.abs(scrollY+innerHeight-document.documentElement.scrollHeight)<=1};}""")
+    assert state["atEnd"], (width, state)
+    last = state["last"]
     assert last <= bar - 12, (width, last, bar)
-    page.evaluate("window.scrollTo(0,0)")
+    page.evaluate("window.scrollTo({top:0,behavior:'instant'})")
     if not selector:
         return
     target = page.locator(selector).first
     target.evaluate("e=>e.scrollIntoView({block:'end',behavior:'instant'})")
-    page.wait_for_timeout(50)
+    settle(page, pending)
+    target.evaluate("e=>e.scrollIntoView({block:'end',behavior:'instant'})")
     box = target.bounding_box()
     assert box["y"] + box["height"] <= bar - 8, (width, selector, box, bar)
 
 
 def test_phone_fixed_bars_leave_room_for_content(audit_page):
     page, _, _ = audit_page
+    pending = track_requests(page)
     ready(page)
     for width in PHONES:
         page.set_viewport_size({"width": width, "height": 874})
         page.wait_for_timeout(50)
         # 코스 만들기: 하단 메뉴. 종료 시간 칸으로 이동하면 메뉴 위에 보인다.
-        assert_clears_bar(page, "#conditions [name=end]", width)
+        assert_clears_bar(page, "#conditions [name=end]", width, pending)
     page.set_viewport_size({"width": 1440, "height": 1000})
     generate(page)
     for width in PHONES:
@@ -88,7 +128,7 @@ def test_phone_fixed_bars_leave_room_for_content(audit_page):
         page.wait_for_timeout(50)
         # 결과 화면: 하단 메뉴 대신 행동 막대(지도 보기·일정·링크 복사·공유 티켓).
         assert page.locator(".results-actionbar").is_visible()
-        assert_clears_bar(page, "#plan-detail .stop .timeline-card", width)
+        assert_clears_bar(page, "#plan-detail .stop .timeline-card", width, pending)
     # 장소 둘러보기: 하단 메뉴 위에 코스 바구니가 함께 뜨면 두 막대를 합친 높이만큼 비운다.
     page.set_viewport_size({"width": 402, "height": 874})
     page.evaluate(
@@ -103,7 +143,7 @@ def test_phone_fixed_bars_leave_room_for_content(audit_page):
             page.locator("#basket-dock").is_visible()
             and page.locator("body > header nav").is_visible()
         )
-        assert_clears_bar(page, None, width)
+        assert_clears_bar(page, None, width, pending)
     page.evaluate("Basket.clear()")
     # 데스크톱은 고정 막대가 없어 아래 여백도 없다.
     page.set_viewport_size({"width": 1440, "height": 1000})

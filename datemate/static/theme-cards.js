@@ -309,6 +309,8 @@ const ThemePresets=(()=>{
   function renderHeroQuick(mode){
     if(!quick)return;
     quick.replaceChildren();
+    // index.html 이 자리만 잡아 둔 보이지 않는 칩(data-placeholder·inert)을 실제 칩으로 바꾼다.
+    quick.removeAttribute('data-placeholder');quick.inert=false;
     for(const start of mode==='travel'?HERO_QUICK_STARTS_TRAVEL:HERO_QUICK_STARTS){
       const chip=button(start.label,()=>{
         if(start.preset){const card=areaGrid?.querySelector(`[data-preset="${start.preset}"]`);if(card)pickArea(card);return;}

@@ -11,11 +11,14 @@
   운영 = 112차(운영 근거 재확인, Version f7807108, main 5da9c6c). 111차 = 첫 화면 CLS(Version 0b12c952).
   다음 순서(완성도 순, 2026-11-29 저녁 사용자에게 제안):
     ① [끝남 2026-11-29 밤, Windows] 운영 근거 10건 재확인 → checked_at 2026-11-29(아래 '운영 근거 재확인' 참고). 다음 만료 2026-12-29 — 그 전에 다시 확인.
-    ② 글꼴이 붙을 때 바로 시작 칩 줄 수가 바뀌는 밀림: CI Linux 대체 글꼴로 칩 3줄(152px) → SemiBold core 가 붙으면 2줄(98px) = 예시 카드 -54px
-       (전부터 있던 것, macOS Chromium 은 처음부터 2줄. 실기기 대체 글꼴에서 생기는지 먼저 확인)
+    ② [고침 2026-11-29 밤, Windows — perf/font-swap-chips main 병합, 배포 전] 글꼴이 붙을 때 첫 화면 줄 수가 바뀌는 밀림:
+       실기기 대체 글꼴에서도 생김(맑은 고딕 360~430px 칩 -54~-108px·데스크톱 설명 줄, Noto 360·390·393px 칩 -54px·402px 카드 안 목록 -35px).
+       첫 화면에만 size-adjust 로 맞춘 대체 글꼴을 더해 Windows 느린 조건 CLS 360px 0.106→0.0007, 390px 0.118→0.0005, 402px 0.089→0.0006(아래 브랜치 항목).
+       남은 것: 아이폰(Apple SD Gothic Neo)은 잴 수 없어 그대로 — 아이폰 실기기에서 첫 화면이 글꼴 붙을 때 움직이는지 사용자 확인 필요. CI(WenQuanYi)는 계속 밀림(사용자 글꼴 아님).
     ③ 결과 CSS 나중 받기(효과 5% 미만이면 안 함) ④ experience.js 분리
     ⑤ 첫 화면 전체가 67px 내려갔다 2.2초 뒤 돌아오는 밀림(110차 운영 9번 중 1번, 0.07×2, 재현 못 함 — 111차 뒤 11번은 안 남) ⑥ 간헐 실패(다시 나면 기록):
-       test_iphone_layout_1127_ui::test_phone_fixed_bars_leave_room_for_content(CI 46240980361 1회), 그 전 기록의 2건
+       test_iphone_layout_1127_ui::test_phone_fixed_bars_leave_room_for_content(CI 46240980361·46266882048 2회 —
+       (320, 1472.65625, 798): 맨 아래로 스크롤 50ms 뒤에도 스크롤 전 위치처럼 잼. 브랜치 fix/phone-bars-flaky 에서 원인 조사 중), 그 전 기록의 2건
   이 Mac 로컬 테스트: pytest 는 임시 가상환경(재부팅 때 지워질 수 있음 — python3 -m venv 뒤 pip install -r datemate/requirements-dev.txt, playwright install chromium),
     DATEMATE_BROWSER_CHANNEL=chromium 으로 돌림. main 에서도 실패하는 2건: test_core_fonts 픽셀 비교(macOS 글자 렌더링), test_redesign_results_ui::test_delay_badges_use_the_server_judgement.
     CI 와 같은 Linux: Docker mcr.microsoft.com/playwright/python:v1.64.0-noble(venv 없음 → pip install --break-system-packages).
@@ -31,6 +34,40 @@
   · 운영 확인: / ·/shared·/feedback·/api/status·/static/* 200. 배포 직후 /api/places/Q12592360?mode=real 은 아직 checked_at 2026-10-29·current false(예전 컨테이너) →
     13분 접속 없이 기다린 뒤 두 곳 모두 checked_at 2026-11-29·current true·age_days 0, Server-Timing 있음(새 컨테이너).
   · 되돌리는 법: npx wrangler rollback 0b12c952-f713-46c5-bdac-1aec9111e6f7(111차).
+
+브랜치 perf/font-swap-chips(2026-11-29 밤, Windows 컴퓨터, 커밋 3d7e133, main 에 병합 — CI 46266882048 첫 실행 sqlite 1건 간헐 실패(⑥ 테스트) → 실패 job 재실행 성공 5개): 웹 글꼴이 붙을 때 첫 화면 줄 수가 바뀌는 밀림(다음 할 일 ②).
+  ① 판단(실기기 대체 글꼴에서도 생기나): 첫 화면 글은 Pretendard core(.woff2)가 붙기 전에 기기 대체 글꼴로 먼저 그려진다. 한글 음절 폭(글꼴 파일에서 읽음):
+     Pretendard 네 굵기 모두 1770/2048 = 0.864em, 맑은 고딕(보통·굵게) 1em, Noto Sans KR(Windows 가변)·Noto Sans CJK KR(안드로이드·Linux) 0.92em → 대체 글꼴이 6~16% 넓다.
+     새 도구 tests/font_swap_measure.py(.woff2 를 막고 대체 글꼴만 남겨 폭마다 칩 칸·제목·설명·카드 머리·예시 카드 위치를 웹 글꼴과 비교, msedge):
+     · 맑은 고딕(Noto 없는 Windows): 칩 360·375px 4줄(웹 3줄) -54px, 390px 4줄(웹 2줄) -108px, 393~430px 3줄(웹 2줄) -54px, 402~430px 카드 머리까지 -89px,
+       320px 설명 3줄→2줄 -46px, 600·768px 설명 -26px, 1024px 카드 머리 -35px, 1440px 설명 2줄→1줄(칩 28px 올라감) — 데스크톱 Windows 에서도 생김.
+     · Noto Sans KR(=안드로이드 기본 Noto Sans CJK KR 과 같은 한글 폭): 칩 360·390·393px 한 줄 더(-54px), 402~414px 카드 머리 알약 '서울 성수 · 총 도보 20분'이 다음 줄(목록 -35px).
+     · Linux Docker(playwright/python:v1.64.0-noble): CI 와 같은 이미지의 대체 글꼴은 WenQuanYi Zen Hei(중국어 글꼴 — 사용자 기기 글꼴 아님). fonts-noto-cjk 를 깔아도
+       Chromium 은 WenQuanYi 로 그림(fontconfig 순서) — 그래서 Linux 측정은 아래 고친 뒤 local() 이 Noto CJK KR 을 찾는지 확인하는 데 씀.
+     · 맥 Chromium 402px 은 111차 기록대로 처음부터 2줄(Apple SD Gothic Neo). 아이폰·맥 글꼴 파일이 없어 폭을 재지 못함 [미확인].
+     · CLS(tests/js_split_measure.py, 느린 조건 5회 중앙값, msedge, 이 Windows 는 Noto Sans KR 이 깔려 있어 대체 = Noto): 360px 0.106, 390px 0.118, 402px 0.089
+       (402px 의 0.079 는 카드 머리 알약 줄바꿈 — 109·110차의 '0.089 = 굵은 글꼴 붙을 때'와 같은 값. 맥 운영 측정 0.0002 와 다른 것은 맥 대체 글꼴이 좁아서 [추정]).
+  ② 고침(datemate/static/redesign.css 15) 처음 화면): @font-face 'Datemate Fit Noto'·'Datemate Fit Malgun'(local() 만 — 내려받는 파일 없음, 보통 100~550·굵게 551~900 두 칸,
+     굵게 칸은 Bold 파일 → 없으면 가변·보통 파일)에 size-adjust: Noto 93.9%(한글 비율 그대로), 맑은 고딕 84.7%(칩 글 일곱 개를 600 굵기로 잰 폭 평균 — 띄어쓰기가 넓어 한글만의 86.4% 보다 작음).
+     .romance-hero { font-family:"Pretendard","Apple SD Gothic Neo","Datemate Fit Noto","Datemate Fit Malgun",var(--font-body); } — 첫 화면만, Apple 글꼴은 맞추지 않고 앞에 그대로.
+     글꼴이 붙은 뒤 모양은 같다(Pretendard 부분집합에 없는 드문 글자만 붙은 뒤에도 줄인 대체 글꼴로 보임). 보통 파일만 있는 기기는 붙기 전 몇 초 동안 굵은 글이 덜 굵을 수 있음.
+     처음엔 칩에만 걸었는데 402px 에서 카드 머리 밀림(0.079)이 남아 첫 화면 전체로 넓힘.
+  ③ 측정(전 → 후): font_swap_measure 맑은 고딕·Noto 모든 폭(320~1440) [칩 칸, 예시 카드 위, 목록 위] 차이 0 — 하나 남음: 맑은 고딕 393px 카드 머리
+     (Pretendard 로도 158.83 + 8 + 160.61 = 327.44px 가 칸 327px 을 0.44px 넘는 경계라 맑은 고딕(324.7px)은 한 줄 → 붙으면 목록 +35px. 1px 안쪽이라 비율로 못 맞춤,
+     고치려면 카드 머리 배치를 바꿔야 함(디자인) — 남김. Windows 393px 창은 드묾). Linux + fonts-noto-cjk: 고친 뒤 local('Noto Sans CJK KR Bold') 로 그려 모든 폭 차이 0.
+     CLS(위와 같은 조건): 360px 0.106 → 0.0007, 390px 0.1176 → 0.0005, 402px 0.0891 → 0.0006. 첫 화면 준비(ready) 3,008~3,060 → 3,102~3,115ms·DCL 2,520~2,564 → 2,574~2,613ms
+     (고친 뒤를 먼저 잰 순서 차이일 수 있음 [추정] — 운영에서 다시 볼 것).
+  ④ 검증: 새 tests/test_hero_quick_font_swap.py 3개 — ㉮ CSS 의 글꼴 목록·네 칸·local() 만·size-adjust 가 Pretendard core 파일의 한글 폭에서 나온 값과 맞음(어디서나 돎)
+     ㉯ Noto ㉰ 맑은 고딕: 그 글꼴이 있는 컴퓨터에서 .woff2 를 막고 그린 첫 화면(칩 칸·제목·설명·카드 머리 높이, 예시 카드·목록 위치)이 웹 글꼴과 같음(8개 폭, 맑은 고딕 393px 위 경계는
+     '알려진 차이'로 정확히 그 값인지 봄). 그 글꼴이 없으면 건너뜀 — CI Linux 는 둘 다 건너뜀(WenQuanYi 뿐), Windows 는 둘 다 돎, Linux + fonts-noto-cjk 는 Noto 가 돎(통과).
+     고치기 전 CSS 에서는 3개 모두 실패(Noto 360·390·393 칩, 402 카드 머리 / 맑은 고딕 320~1440 여러 칸). test_hero_quick_placeholder 의 밀림 검사는 CI 글꼴(WenQuanYi)을
+     맞추지 않으므로 계속 .woff2 를 막음(주석만 고침). tests/js_split_measure.py 에 MEASURE_WIDTH(기본 402) 더함.
+     첫 화면·글꼴 관련 15개 파일(hero_quick 둘·core_fonts·css_structure·readability_ui·js_bundle·redesign_*·iphone_layout_1127 등) 78 통과(Windows msedge).
+     Linux Docker: + fonts-noto-cjk 에서 새 검사 Noto 통과·맑은 고딕 건너뜀·placeholder 4 통과, 이미지 그대로(CI 와 같은 글꼴)에서 새 검사 둘 건너뜀·placeholder 4 통과.
+     주의: CSS 주석에 '맑은 고딕'을 한글로 쓰면 '딕'이 core 글꼴에 없어 test_core_fonts 가 실패한다(화면 문구 검사가 CSS 주석까지 읽음) → 주석은 'Malgun Gothic'.
+  ⑤ 되돌리는 법: redesign.css 의 @font-face 넷과 .romance-hero font-family 한 줄을 지우면 예전과 같다(테스트 파일도 함께 지움). DB 변경 없음.
+  ⑥ 배포 때 볼 것: 운영 / 를 안드로이드 Chrome·Windows(맑은 고딕) 좁은 창에서 열어 글꼴이 붙을 때 칩·예시 카드가 움직이지 않는지, js_split_measure.py(MEASURE_URL=운영,
+     MEASURE_WIDTH=390·402)로 CLS. 아이폰 Safari 실기기에서 첫 화면이 글꼴 붙을 때 움직이는지(맞추지 않은 Apple SD Gothic Neo) — 움직이면 그 기기에서 폭을 재서 칸을 더함.
 
 운영 근거 재확인(2026-11-29 밤, Windows 컴퓨터, 사용자 확인 받음): data/operating_evidence.json 10건 checked_at 2026-10-29 → 2026-11-29.
   · Q12592360 = 대한민국역사박물관(m.much.go.kr/MUCH/contents/M01020100000.do): 10~18시(월화목금일)·수/토 21시까지·정기 휴무 없음(1/1·설·추석 당일 휴관)·무료·종료 30분 전 입장 마감 — 파일 값과 같음.

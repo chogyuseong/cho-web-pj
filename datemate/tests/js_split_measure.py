@@ -14,6 +14,7 @@
     MEASURE_ABORT   이 정규식에 맞는 주소 요청을 끊는다(원인 나누기: '\\.js' = JS 없이, '\\.css' = CSS 없이).
     MEASURE_EXPLORE=1  DOMContentLoaded 100ms 뒤 '장소 둘러보기'를 눌러 목록·안내가 뜰 때까지 시간도 잰다(따로 3회).
     MEASURE_COVERAGE=1 느린 조건 없이 한 번 더 열어 첫 화면에서 실행된 JS 비율(CDP precise coverage)을 잰다.
+    MEASURE_WIDTH   화면 폭(기본 402). 글꼴이 붙을 때 칩 줄 수가 바뀌는 폭(390·360 등)을 볼 때(tests/font_swap_measure.py).
     MEASURE_LABEL   결과에 적을 이름(예: before, after)
     MEASURE_OUT     결과 JSON 을 쓸 파일(없으면 화면에만)
 
@@ -41,6 +42,7 @@ from app.main import app
 RUNS = int(os.getenv("MEASURE_RUNS", "5"))
 FAST = os.getenv("MEASURE_FAST") == "1"
 ABORT = os.getenv("MEASURE_ABORT", "")
+WIDTH = int(os.getenv("MEASURE_WIDTH", "402"))
 
 OBSERVE = """(()=>{const m=window.__measure={long:[],fcp:null,lcp:null,ready:null,shifts:[]};
 try{new PerformanceObserver(l=>{for(const e of l.getEntries())if(!e.hadRecentInput)m.shifts.push([e.startTime,e.value]);}).observe({type:'layout-shift',buffered:true});}catch(e){}
@@ -85,7 +87,7 @@ def target():
 
 
 def open_page(browser, base, slow=True):
-    context = browser.new_context(viewport={"width": 402, "height": 874})
+    context = browser.new_context(viewport={"width": WIDTH, "height": 874})
     page = context.new_page()
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))

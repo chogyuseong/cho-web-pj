@@ -708,6 +708,23 @@ main .romance-hero p.hero-eyebrow { display:inline-flex; align-items:center; gap
 .hero-eyebrow-dot { width:8px; height:8px; flex:0 0 auto; border-radius:50%; background:var(--coral); }
 main .romance-hero h1 { margin:0 0 14px; font-size:52px; line-height:1.15; letter-spacing:-2px; font-weight:800; color:var(--obsidian); word-break:keep-all; }
 main .romance-hero .hero-description { margin:0 0 28px; font-size:17px; line-height:1.65; color:#52525B; max-width:34em; }
+/* 첫 화면 대체 글꼴 폭 맞춤(2026-11-29 perf/font-swap-chips). 첫 화면 글은 Pretendard(core .woff2)가 붙기 전에 기기의 대체 글꼴로 먼저 그려지는데,
+   한글 폭이 Pretendard(0.864em)보다 넓어(Malgun Gothic 1em, Noto Sans KR·CJK KR 0.92em) 줄이 더 생겼다가 글꼴이 붙으면 줄어 아래가 밀렸다
+   (tests/font_swap_measure.py·js_split_measure.py, Windows 느린 조건 CLS: 바로 시작 칩 한 줄 더 → 예시 카드 -54~-108px = 390px 0.118·360px 0.106,
+   예시 카드 머리의 '서울 성수 · 총 도보 20분' 알약이 다음 줄로 → 카드 안 목록 -35px = 402px 0.079).
+   그래서 첫 화면(.romance-hero)에만 대체 글꼴을 size-adjust 로 줄인 이름으로 Pretendard 바로 뒤에 한 번 더 적어 글 폭을 Pretendard 와 같게 한다.
+   글꼴이 붙은 뒤 모양은 그대로이고 붙기 전 몇 초 동안만 쓰인다(Pretendard 부분집합에 없는 드문 글자는 붙은 뒤에도 이 크기로 보인다).
+   비율: 네 굵기 Pretendard 의 한글 음절 폭이 모두 1770/2048, Malgun Gothic(보통·굵게) 2048/2048, Noto Sans KR·CJK KR 920/1000 으로 하나라 한글은 정확히 맞출 수 있다.
+   Malgun Gothic은 칩 글 일곱 개(HERO_QUICK_STARTS·_TRAVEL)를 600 굵기로 잰 폭의 평균 84.7%(띄어쓰기가 넓어 한글만의 86.4% 보다 작다),
+   Noto 는 한글 비율 93.9%(Windows 의 가변 Noto Sans KR 과 안드로이드·Linux 의 Noto Sans CJK KR 띄어쓰기 폭이 서로 달라 한글에 맞춤). 맞춘 뒤 칩 폭 차이 ±1.5px 안.
+   굵기: 보통(100~550)·굵게(551~900) 두 칸으로 나눠 굵은 글은 Bold 파일(없으면 가변·보통 파일)로 그린다. 보통 파일만 있는 기기는 붙기 전 몇 초 동안 굵은 글이 덜 굵게 보일 수 있다.
+   Apple SD Gothic Neo(아이폰·맥)는 이 컴퓨터들에서 잴 수 없어 맞추지 않고 그대로 앞에 둔다(맥 Chromium 402px 칩은 처음부터 2줄로 기록돼 있음).
+   local() 은 기기에 깔린 글꼴만 찾는다(내려받는 것 없음). 없는 기기는 이 이름을 건너뛰어 예전 목록(--font-body)과 같아진다. */
+@font-face { font-family:'Datemate Fit Noto'; src:local('Noto Sans KR'), local('NotoSansKR-Regular'), local('Noto Sans CJK KR'), local('NotoSansCJKkr-Regular'); font-weight:100 550; font-display:swap; size-adjust:93.9%; }
+@font-face { font-family:'Datemate Fit Noto'; src:local('Noto Sans CJK KR Bold'), local('NotoSansCJKkr-Bold'), local('Noto Sans KR Bold'), local('NotoSansKR-Bold'), local('Noto Sans KR'), local('Noto Sans CJK KR'), local('NotoSansCJKkr-Regular'); font-weight:551 900; font-display:swap; size-adjust:93.9%; }
+@font-face { font-family:'Datemate Fit Malgun'; src:local('Malgun Gothic'), local('MalgunGothic'); font-weight:100 550; font-display:swap; size-adjust:84.7%; }
+@font-face { font-family:'Datemate Fit Malgun'; src:local('Malgun Gothic Bold'), local('MalgunGothicBold'), local('Malgun Gothic'), local('MalgunGothic'); font-weight:551 900; font-display:swap; size-adjust:84.7%; }
+.romance-hero { font-family:"Pretendard","Apple SD Gothic Neo","Datemate Fit Noto","Datemate Fit Malgun",var(--font-body); }
 .romance-hero .hero-quick { margin-top:0; gap:10px; }
 .romance-hero .hero-quick button { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:8px 16px; border:1px solid var(--hairline); border-radius:999px; background:#fff; color:var(--ink); font-size:15px; font-weight:600; transition:border-color .15s, background-color .15s; }
 .romance-hero .hero-quick button:hover { border-color:var(--obsidian); background:var(--alabaster); }

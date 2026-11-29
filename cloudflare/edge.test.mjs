@@ -8,12 +8,14 @@ import {
   feedbackEnabled, handleFetch, serveAtEdge, CRAWLER_CACHE_CONTROL, NOT_FOUND_PAGE_KEY, PUBLIC_ORIGIN_TOKEN, wantsPage,
   withPublicOrigin,
 } from "./edge.mjs";
-import { DATEMATE_ROOT, buildEdgePages, bundledPage, writeBundles } from "./build-edge-pages.mjs";
+import { DATEMATE_ROOT, buildEdgePages, bundledPage, writeBundles, writeStrippedCss } from "./build-edge-pages.mjs";
 
 const ORIGIN = "https://datemate.example.workers.dev";
 const ENV = { PUBLIC_ORIGIN: ORIGIN, DATABASE_URL: "postgresql://u:p@db.example.com/app?sslmode=require" };
-// 배포(wrangler build)처럼 JS 묶음(static/bundles/, 저장소에 없음)을 먼저 만들고 페이지를 만든다 — CI 의 깨끗한 checkout 에서도 같게.
+// 배포(wrangler build)처럼 JS 묶음(static/bundles/, 저장소에 없음)과 주석을 뺀 CSS 사본(static/min/, 2026-11-30)을 먼저 만들고
+// 페이지를 만든다 — CI 의 깨끗한 checkout 에서도 같게.
 writeBundles();
+writeStrippedCss();
 const PAGES = buildEdgePages();
 const STATIC_DIR = path.join(DATEMATE_ROOT, "static");
 
@@ -95,7 +97,10 @@ test("built pages match versioned_page(): only ?v=<sha256[:12]> added to existin
     // JS 묶기(QA-14, 2026-11-27): 이어진 defer 스크립트 태그들은 묶음 태그 하나로 바뀌고(bundledPage), 그 밖에는 ?v= 만 붙는다.
     const bundled = bundledPage(name, source);
     assert.ok(bundled.includes(`<script src="/static/bundles/${name.replace(".html", ".js")}" defer></script>`), route);
-    assert.equal(html.replace(/\?v=[0-9a-f]{12}/g, ""), bundled, route);
+    // CSS(static 바로 아래 파일)는 주석을 뺀 사본 주소(/static/min/)로 바뀐다(build-edge-pages.mjs 'CSS 주석 빼고 보내기').
+    const minified = bundled.replace(/(href="?)\/static\/([^/"\s>?]+\.css)/g, "$1/static/min/$2");
+    assert.ok(minified !== bundled, route);
+    assert.equal(html.replace(/\?v=[0-9a-f]{12}/g, ""), minified, route);
     const urls = [...html.matchAll(/(\/static\/[^\s"'<>?]+\.(?:js|css))(\?v=([0-9a-f]{12}))?/g)];
     assert.ok(urls.length > 3, route);
     for (const [, url, , version] of urls) {
@@ -297,6 +302,14 @@ test("static files: immutable only when ?v= is the content hash the built pages 
   assert.equal(laterHit.status, 200);
   assert.equal(laterHit.headers.get("cache-control"), "public, max-age=31536000, immutable");
   assert.equal((await run("/static/bundles/index-2.js?v=000000000000")).response.headers.get("cache-control"), "public, max-age=0, must-revalidate");
+  // 2026-11-30: CSS 는 주석을 뺀 사본(/static/min/)이다 — 같은 규칙으로 1년 캐시, CSS 형식으로 나간다.
+  const css = PAGES["/"].match(/\/static\/min\/redesign\.css\?v=([0-9a-f]{12})/);
+  assert.ok(css, "home page links min/redesign.css with ?v=");
+  const cssHit = (await run("/static/min/redesign.css?v=" + css[1])).response;
+  assert.equal(cssHit.status, 200);
+  assert.equal(cssHit.headers.get("content-type"), "text/css");
+  assert.equal(cssHit.headers.get("cache-control"), "public, max-age=31536000, immutable");
+  assert.equal((await run("/static/redesign.css?v=" + css[1])).response.headers.get("cache-control"), "public, max-age=0, must-revalidate");
   // Fonts and images are not versioned by the pages, so they always revalidate.
   const font = (await run("/static/fonts/pretendard/Pretendard-Regular.subset.woff2?v=" + versioned[1])).response;
   assert.equal(font.headers.get("cache-control"), "public, max-age=0, must-revalidate");

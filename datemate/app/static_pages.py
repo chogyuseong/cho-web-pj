@@ -70,15 +70,49 @@ def bundled_page(name, html):
     return html
 
 
+# CSS 주석 빼고 보내기(2026-11-30, perf/strip-css-comments). 사본(static/min/<이름>.css)은 배포 때 cloudflare/build-edge-pages.mjs
+# writeStrippedCss 가 만든다(테스트는 tests/conftest.py 가 시작할 때). 여기서는 만들지 않고, 사본 머리가 지금 원본 해시와
+# 글자까지 같을 때만 /static/<이름>.css 주소를 사본 주소로 바꾼다 — 다르거나 없으면 원본 주소 그대로(로컬에서 CSS 를 고치면 원본을 보낸다).
+# 이유·줄이는 규칙·끄는 법은 build-edge-pages.mjs 의 'CSS 주석 빼고 보내기' 주석. CSS_HEADER_FIRST_LINE·css_header 형식은 그 파일과
+# 똑같아야 한다(tests/test_css_strip.py 가 두 쪽 페이지와 머리 글을 비교하고, 사본과 원본의 규칙이 같은지 브라우저로 본다).
+CSS_DIR = "min"
+CSS_HEADER_FIRST_LINE = "/* datemate css: comments stripped by cloudflare/build-edge-pages.mjs; do not edit, not committed."
+_TOP_CSS = re.compile(r"/static/([^/]+\.css)")
+
+
+def css_header(name):
+    """사본 맨 위 두 줄(원본 내용 해시). 원본이 없으면 None."""
+    version = file_version("/static/" + name)
+    if version is None:
+        return None
+    return f"{CSS_HEADER_FIRST_LINE}\n   source: {name}={version} */\n"
+
+
+def minified_css(url):
+    match = _TOP_CSS.fullmatch(url)
+    if not match:
+        return url
+    header = css_header(match.group(1))
+    path = ROOT / "static" / CSS_DIR / match.group(1)
+    if header is None or not path.is_file():
+        return url
+    expected = header.encode("utf-8")
+    with path.open("rb") as file:
+        if file.read(len(expected)) != expected:
+            return url
+    return f"/static/{CSS_DIR}/{match.group(1)}"
+
+
 def versioned_page(name):
-    """정적 HTML의 js·css 주소에 파일 내용 해시를 붙인다(묶음이 지금 원본과 맞으면 먼저 묶음 태그로 바꾼다).
+    """정적 HTML의 js·css 주소에 파일 내용 해시를 붙인다(묶음이 지금 원본과 맞으면 먼저 묶음 태그로 바꾸고,
+    주석을 뺀 CSS 사본이 지금 원본과 맞으면 CSS 주소를 사본 주소로 바꾼다).
 
     파일이 바뀌면 주소도 바뀌어, 배포 직후 브라우저가 이전 스크립트와 새 스크립트를 섞어 쓰지 않는다.
     """
     html = bundled_page(name, (ROOT / "static" / name).read_text(encoding="utf-8"))
 
     def versioned(match):
-        url = match.group(1)
+        url = minified_css(match.group(1))
         path = ROOT / url.lstrip("/")
         if not path.is_file():
             return match.group(0)

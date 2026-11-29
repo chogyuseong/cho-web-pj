@@ -12,6 +12,8 @@
     MEASURE_RUNS    횟수(기본 5)
     MEASURE_FAST=1  느린 조건 없이(회선·CPU 그대로) 잰다.
     MEASURE_ABORT   이 정규식에 맞는 주소 요청을 끊는다(원인 나누기: '\\.js' = JS 없이, '\\.css' = CSS 없이).
+                    주의(2026-11-29 perf/later-result-css): 이 값이 있으면 모든 요청에 page.route 가 걸려 느린 회선 흉내가 일부 빠진다 —
+                    아무것도 맞지 않는 정규식만 줘도 DCL 2,507 → 1,966ms. 끊은 결과는 같은 route 를 건(맞지 않는 정규식) 결과와만 비교한다.
     MEASURE_EXPLORE=1  DOMContentLoaded 100ms 뒤 '장소 둘러보기'를 눌러 목록·안내가 뜰 때까지 시간도 잰다(따로 3회).
     MEASURE_COVERAGE=1 느린 조건 없이 한 번 더 열어 첫 화면에서 실행된 JS 비율(CDP precise coverage)을 잰다.
     MEASURE_WIDTH   화면 폭(기본 402). 글꼴이 붙을 때 칩 줄 수가 바뀌는 폭(390·360 등)을 볼 때(tests/font_swap_measure.py).

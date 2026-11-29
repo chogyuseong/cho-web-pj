@@ -19,13 +19,15 @@ STATIC = ROOT / 'static'
 # 화면별 CSS 순서(5-5 기준). 홈·피드백은 shell.css(예전 selle·calm·editorial·clarity)를 읽고, 공유·관리 화면은 읽지 않는다.
 # 2026-11-26: tokens.css(디자인 토큰, 변수만)를 style.css 바로 뒤에 모든 화면이 읽는다.
 PAGE_STYLESHEETS = {
+    # 2026-11-29 perf/later-result-css: results·place-photos·plan-map·popups.css 는 template#later-styles 안(나중에 받음, 자리는 그대로 —
+    # 이 목록은 template 안 link 도 읽는다). 그중 첫 화면에 나오는 규칙은 바로 앞 first-screen.css 에 복사해 두었다(tests/test_later_result_css.py).
     'index.html': ['style.css', 'tokens.css', 'location-picker.css', 'shell.css', 'readability.css', 'line.css',
-                   'home.css', 'results.css', 'place-photos.css', 'plan-map.css', 'popups.css', 'server-wake.css', 'redesign.css'],
+                   'home.css', 'first-screen.css', 'results.css', 'place-photos.css', 'plan-map.css', 'popups.css', 'server-wake.css', 'redesign.css'],
     'feedback.html': ['style.css', 'tokens.css', 'shell.css', 'readability.css', 'feedback.css', 'line.css', 'redesign.css'],
     'feedback-admin.html': ['style.css', 'tokens.css', 'readability.css', 'feedback.css', 'line.css'],
     'shared.html': ['style.css', 'tokens.css', 'readability.css', 'line.css', 'shared.css', 'server-wake.css'],
 }
-COMPONENT_FILES = ('results.css', 'home.css', 'place-photos.css', 'plan-map.css')
+COMPONENT_FILES = ('results.css', 'home.css', 'place-photos.css', 'plan-map.css', 'first-screen.css')
 THEME_FILES = ('style.css', 'shell.css', 'readability.css', 'line.css')
 # style.css 인쇄 구역의 화면 전체 숨김·쪼개짐 방지 목록에 남겨 둔 부품 선택자(부품 파일과 겹쳐도 된다).
 ALLOWED_PRINT_SHARED = {'#festival-origin-note', '#festival-section', '#plan-detail', '.meal-suggestions', '.more-restaurants',
@@ -33,14 +35,16 @@ ALLOWED_PRINT_SHARED = {'#festival-origin-note', '#festival-section', '#plan-det
 # 2026-11-19 5-7 기준 파일별 !important 개수 상한(주석 안 글자는 세지 않음). 합계 318, 정리 전 326. 늘리지 말 것.
 IMPORTANT_LIMITS = {
     'style.css': 4, 'shell.css': 32, 'readability.css': 1, 'line.css': 36, 'home.css': 76, 'results.css': 112,
-    'place-photos.css': 27, 'plan-map.css': 9, 'popups.css': 1, 'shared.css': 3, 'location-picker.css': 0, 'feedback.css': 0,
+    'place-photos.css': 27, 'plan-map.css': 9, 'first-screen.css': 28, 'popups.css': 1, 'shared.css': 3, 'location-picker.css': 0, 'feedback.css': 0,
     'server-wake.css': 0,
     # 리디자인 층(2026-11-24): !important 없이 뒤에 읽어 덮는다. line.css 는 휴대폰 메뉴 규칙 3개를 지워 39 → 36.
     # 2026-11-25 시안 결과 화면: results.css 장소 번호 동그라미의 !important 2개를 빼 112(색은 redesign.css 10)).
     # 2026-11-25 시안 코스 만들기 폼: home.css 의 빠른 칩(.quick-chip) 규칙 12개를 !important 없이 고쳐(칩 색은 redesign.css 9) 88 → 76.
     'redesign.css': 0,
+    # 2026-11-29 perf/later-result-css: first-screen.css 는 results·place-photos.css 의 첫 화면 규칙을 글자 그대로 복사한 것이라
+    # 그 규칙의 !important(results 23 + place-photos 5)도 함께 있다. 새로 쓴 !important 는 없다(복사한 규칙이 원본과 같은지는 test_later_result_css).
 }
-NEW_FILES = ('results.css', 'home.css', 'place-photos.css', 'plan-map.css', 'shell.css', 'shared.css', 'redesign.css')
+NEW_FILES = ('results.css', 'home.css', 'place-photos.css', 'plan-map.css', 'shell.css', 'shared.css', 'redesign.css', 'first-screen.css')
 
 
 def _without_comments(text):

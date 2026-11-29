@@ -15,7 +15,13 @@
    실패: 받기 실패(연결 끊김·404)면 그 태그를 지우고 처음 상태로 돌아가, 다음 need()/ready() 가 실패한 주소만 다시 붙인다
        (이미 실행된 파일을 다시 붙이면 중복 선언 오류). 받았는데 실행 중 오류로 약속한 이름이 없으면 'broken' — 다시 받아도 같으므로 새로고침을 안내한다.
    DOMContentLoaded 전에는 붙이지 않는다: 그 전에 붙이면 첫 묶음과 회선을 나눠 쓰고, 묶음 없이 원본을 쓰는 개발 중에는 첫 화면 파일들 사이에 끼어 실행될 수 있다.
-   되돌리기: template 안의 태그를 첫 덩어리 끝으로 옮기고 template 을 지우면 예전처럼 한 묶음이다(이 파일과 진입점의 기다림은 바로 통과한다). */
+   결과 화면 CSS(2026-11-29 perf/later-result-css): <template id="later-styles"> 안의 link 넷(results·place-photos·plan-map·popups.css)도
+       같은 때 함께 붙인다. 붙이는 자리는 template 바로 앞(예전 link 넷이 있던 자리)이라 뒤 파일(server-wake·redesign.css)과의 우선순위가 예전과 같다.
+       ready 는 스크립트와 CSS 가 모두 끝난 뒤라, 진입점이 기다린 뒤 그리는 결과 화면·둘러보기 목록·장소 창에는 스타일 없는 순간이 없다.
+       CSS 받기 실패도 스크립트와 같다(그 link 를 지우고 idle, 다음 호출이 실패한 파일만 원래 순서 자리에 다시 붙인다).
+       첫 화면에 필요한 규칙은 first-screen.css(바로 받음)에 있다 — tests/test_later_result_css.py.
+   되돌리기: template 안의 태그를 첫 덩어리 끝으로 옮기고 template 을 지우면 예전처럼 한 묶음이다(이 파일과 진입점의 기다림은 바로 통과한다).
+       CSS 는 template#later-styles 의 link 넷을 밖으로 꺼내면 바로 받는다. */
 const DatemateLater = (() => {
   const LOAD_FAILED = '코스 화면을 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요.';
   const BROKEN = '화면 일부를 불러오지 못했어요. 새로고침해 주세요.';
@@ -69,6 +75,40 @@ const DatemateLater = (() => {
     });
   }
 
+  function styleSources() {
+    const box = document.getElementById('later-styles');
+    return box ? [...box.content.querySelectorAll('link[rel=stylesheet][href]')].map(link => link.getAttribute('href')) : [];
+  }
+
+  const styleLinks = new Map(); // 주소 → 붙인 link(받는 중이거나 받은 것)
+
+  function attachStyle(href) {
+    return new Promise((resolve, reject) => {
+      const box = document.getElementById('later-styles');
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = href;
+      // 받는 동안은 print 로 둔다: 지금 화면에 맞지 않는 CSS 는 브라우저가 가장 낮은 우선순위로 받아, 첫 화면 준비(/api/status)와
+      // 나중 묶음 JS 가 회선을 먼저 쓴다(같은 때 all 로 붙이면 첫 화면 준비가 약 50ms 늦어졌다 — 측정 기록). 다 받으면 all 로 바꿔 적용한다.
+      link.media = 'print';
+      link.onload = () => {
+        link.media = 'all';
+        done.add(href);
+        resolve();
+      };
+      link.onerror = () => {
+        link.remove();
+        styleLinks.delete(href);
+        reject(Error(LOAD_FAILED));
+      };
+      // 원래 순서 자리: 뒤 순서 파일 가운데 이미 붙은 첫 것의 앞, 없으면 template 앞(다시 받는 파일도 같은 자리에 들어간다).
+      const order = styleSources();
+      const next = order.slice(order.indexOf(href) + 1).map(other => styleLinks.get(other)).find(Boolean);
+      styleLinks.set(href, link);
+      (next || box).before(link);
+    });
+  }
+
   function mark(name) {
     try {
       performance.mark(name);
@@ -80,7 +120,10 @@ const DatemateLater = (() => {
     if (!started) mark('later:start');
     started = true;
     // 하나가 실패해도 나머지가 끝날 때까지 기다린다(아직 받는 중인 파일을 다시 붙이지 않게).
-    const results = await Promise.allSettled(sources().filter(src => !done.has(src)).map(attach));
+    const results = await Promise.allSettled([
+      ...styleSources().filter(href => !done.has(href)).map(attachStyle),
+      ...sources().filter(src => !done.has(src)).map(attach)
+    ]);
     const failed = results.find(result => result.status === 'rejected');
     if (failed) {
       state = 'idle';

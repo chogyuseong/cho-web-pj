@@ -58,7 +58,12 @@ def test_index_has_two_script_chunks_and_the_second_is_inert():
     # template 안의 script 는 브라우저가 받지도 실행하지도 않는다. 그 안에는 script 태그와 공백뿐이다.
     inside = js_globals.LATER_TEMPLATE.search(html).group(1)
     assert js_globals.SCRIPT_TAG.sub("", inside).strip() == ""
-    assert html.count("<template") == 1 and "<script>" not in html  # 인라인 스크립트 없음(CSP)
+    # template 은 이것과 결과 화면 CSS 의 template#later-styles(2026-11-29, link 만 — tests/test_later_result_css.py) 둘뿐.
+    assert re.findall(r"<template[^>]*>", html) == [
+        '<template id="later-styles">',
+        '<template id="later-scripts">',
+    ]
+    assert "<script>" not in html  # 인라인 스크립트 없음(CSP)
 
 
 def test_first_file_of_each_bundle_is_not_strict():

@@ -15,7 +15,11 @@
        실기기 대체 글꼴에서도 생김(맑은 고딕 360~430px 칩 -54~-108px·데스크톱 설명 줄, Noto 360·390·393px 칩 -54px·402px 카드 안 목록 -35px).
        첫 화면에만 size-adjust 로 맞춘 대체 글꼴을 더해 Windows 느린 조건 CLS 360px 0.106→0.0007, 390px 0.118→0.0005, 402px 0.089→0.0006(아래 브랜치 항목).
        남은 것: 아이폰(Apple SD Gothic Neo)은 잴 수 없어 그대로 — 아이폰 실기기에서 첫 화면이 글꼴 붙을 때 움직이는지 사용자 확인 필요. CI(WenQuanYi)는 계속 밀림(사용자 글꼴 아님).
-    ③ 결과 CSS 나중 받기(효과 5% 미만이면 안 함) ④ experience.js 분리
+    ③ [고침 2026-11-29 밤, Windows — 브랜치 perf/later-result-css 푸시(perf/font-swap-chips 위), main 병합·배포는 사용자 검토 뒤] 결과 CSS 나중 받기:
+       로컬 느린 조건 A/B(5회 중앙값 × 번갈아 3쌍, 402px) FCP 1,995 → 1,751ms(−12%)·DCL 2,550 → 2,514(−1.4%)·첫 화면 준비 3,061 → 3,136(+2.5%, 나빠짐)·
+       later:ready +0.9%. FCP 만 5% 를 넘어 적용했지만 '첫 화면 준비'는 빨라지지 않음 — 병합할지 사용자 판단(아래 브랜치 항목 ⑥ 에 근거·대안).
+       더 큰 대안: CSS 주석 빼고 보내기(이 브랜치 뒤 첫 화면 CSS 10개 gzip 약 62KB 중 주석이 약 27KB — 빼면 약 35KB, 스타일 없는 순간 위험 없음) — 따로 할 일.
+    ④ experience.js 분리
     ⑤ 첫 화면 전체가 67px 내려갔다 2.2초 뒤 돌아오는 밀림(110차 운영 9번 중 1번, 0.07×2, 재현 못 함 — 111차 뒤 11번은 안 남) ⑥ 간헐 실패(다시 나면 기록):
        test_iphone_layout_1127_ui::test_phone_fixed_bars_leave_room_for_content(CI 46240980361 1회), 그 전 기록의 2건
   이 Mac 로컬 테스트: pytest 는 임시 가상환경(재부팅 때 지워질 수 있음 — python3 -m venv 뒤 pip install -r datemate/requirements-dev.txt, playwright install chromium),
@@ -25,6 +29,47 @@
   모델: 작업 에이전트는 Opus 기본(Fable 은 비용 2배 — 5시간 한도를 빨리 씀).
   권한: main 병합·푸시는 ~/.claude/settings.json 의 allow(Bash(git push *)·Bash(git merge *))로 허용(2026-11-29). 배포(wrangler)는 매번 확인.
   이 Mac(macOS): npm ci 로 wrangler 4.160.1, wrangler login(OAuth) 완료. Docker Desktop 이 켜져 있어야 배포됨(컨테이너 이미지).
+
+브랜치 perf/later-result-css(2026-11-29 밤, Windows 컴퓨터, origin/perf/font-swap-chips 에서 갈라짐, 푸시만 — main 병합·배포 안 함): 결과 화면 CSS 나중 받기(다음 할 일 ③).
+  ① 무엇을: results·place-photos·plan-map·popups.css(결과 화면·지도·사진·팝업 부품, 전송 37.9KB)를 index.html 의 <template id="later-styles"> 안으로
+     (자리는 그대로 — home 뒤·server-wake 앞). later-scripts.js 가 DOMContentLoaded 뒤 나중 묶음과 함께 그 자리에 link 를 붙이고(받는 동안 media=print = 가장 낮은
+     우선순위, 다 받으면 all), DatemateLater.ready 는 JS·CSS 가 모두 끝난 뒤 — 결과 화면·둘러보기 목록·장소 창은 진입점이 기다린 뒤에만 그려지므로 스타일 없는 순간이 없다.
+     받기 실패는 JS 와 같음(그 link 를 지우고 idle, 다음 호출이 그 파일만 원래 순서 자리에 다시 붙임). app.js: 준비 전 #date-plan 이동(뒤로 가기 등)은 준비된 뒤에 결과 화면을 연다
+     (전에는 기다리지 않고 빈 결과 화면을 열었다 — 이제 CSS 없이 열릴 수 있어서).
+     새 static/first-screen.css(바로 받음, 전송 3.4KB): 네 파일 규칙 가운데 준비 전에도 보일 수 있는 110개(둘러보기 머리·검색 진행 미리보기·네이버 검색 상자·출발지 검색·
+     결정/계획 연구 상자·체험 설정·구역 제목 등)를 원래 순서·글자 그대로 복사(설명 주석은 원본에만). 고르는 기준: 선택자에 '결과 화면·장소 창 안에만 있는 이름이나 나중 묶음
+     코드의 문자열에만 나오는 이름'이 있으면 결과 전용, 아니면 복사(애매하면 복사).
+  ② 판단·설계와 달라진 점:
+     - 처음엔 규칙을 옮겼다(복사 아님): tests/css_snapshot.py(전 ↔ 후, 결과·결과 코스2·인쇄·동작 줄이기·고대비·둘러보기·팝업·위치 대화상자·사진 뷰어·검색 중·홈 11장면 × 320·390·1440)에서
+       결과 화면 비교 표의 칸 너비가 달라짐(.detail table min-width 700px → 0 — 옮긴 규칙이 같은 명시도의 결과 전용 규칙보다 앞으로 가 짐). 그래서 네 파일은 하나도 바꾸지 않고 복사로 바꿈 →
+       붙은 뒤에는 원래 규칙이 원래 순서로 다 있어 결과 화면 계산값이 같다는 것이 구조로 보장된다(복사본은 원본보다 앞이라 이기지 못함). 다시 찍은 비교: 33장면 모두 body 안 요소 계산값·상자·
+       Tab·hover 차이 0(head 의 link·template 개수가 달라 생긴 '뒤 캡처에만 있음' 2줄뿐). 값: 압축 약 3KB 를 두 번 받음, 원본을 고치면 복사본도 고쳐야 함(테스트가 잡음).
+     - 측정 도구의 함정: 처음 '상한'을 MEASURE_ABORT(네 파일 끊기)로 쟀더니 DCL 2,568 → 2,069(로컬)·운영 3,905 → 2,720 로 커 보였는데, 아무것도 끊지 않는 정규식을 줘도
+       DCL 2,507 → 1,966 이 됨 = Playwright page.route 가 걸리면 느린 회선 흉내(CDP)가 일부 빠진다. MEASURE_ABORT 로 잰 숫자는 같은 route 를 건 숫자끼리만 비교할 것
+       (110차 기록의 '글꼴 요청을 모두 끊으면' 숫자도 같은 영향을 받았을 수 있음 [추정]). js_split_measure.py 머리 설명에 적어 둠.
+     - 처음엔 link 를 바로 all 로 붙임: A/B 3쌍 DCL −4.2%·준비 +1.6%·FCP −11.5%. print 로 받고 all 로 바꾸니 준비가 덜 늦어 지금 방식으로.
+  ③ 측정(tests/js_split_measure.py, Windows msedge, 느린 조건 5회 중앙값, 고친 전(별도 worktree 3d7e133)·후를 번갈아, ms):
+       402px 3쌍(최종 코드): DCL 2,550 → 2,514(−1.4%) · 첫 화면 준비 3,061 → 3,136(+2.5%) · FCP 1,995 → 1,751(−12.2%) · later:ready 3,885 → 3,919(+0.9%) · load 3,906 → 3,937 · CLS 0.0005~0.0006 같음
+       402px 2쌍(print 방식, 주석 빼기 전 복사본): DCL −3.1% · 준비 3,105 → 3,111(0%) · FCP −13.5%
+       390px 2쌍(print 방식): DCL 2,555 → 2,514(−1.6%) · 준비 3,037 → 3,131(+3.1%) · FCP 2,018 → 1,766(−12.5%) · later:ready +1.1%
+       DCL 전 CSS 전송 99,447 → 64,878B. 네 파일은 DCL 직후(약 2.5초)부터 받아 3.2~3.3초에 끝남.
+     읽는 법: 첫 그림(FCP)은 CSS 가 줄어 0.25초 당겨짐. DCL 은 거의 그대로 — 그림이 빨라지자 제목·단추용 core 글꼴 3개도 0.25초 일찍 요청돼 첫 묶음(index.js)과 회선을 나눠 씀.
+     첫 화면 준비가 조금 늦은 것은 /api/status 가 네 CSS·나중 묶음·글꼴 3개와 함께 받아져 226 → 307ms 걸려서 — 로컬은 HTTP/1.1(호스트당 연결 6개)이라 8개가 동시에 걸리면 기다리는 몫이 있다.
+     운영(HTTP/2, 한 연결)에서는 이 몫이 작을 것 [추정 — 운영 측정은 배포 뒤에만 가능].
+  ④ 검증: 새 tests/test_later_result_css.py 8개 — 구조(template 안 link 넷·자리), first-screen.css 의 모든 규칙이 네 파일에 같은 @media·같은 순서로 글자 그대로 있음,
+     ★ 나중 묶음 JS 와 네 파일을 붙잡은 첫 화면(처음·접힌 상자 모두 연 화면·둘러보기, 320·402·1440px)에서 네 파일만 놓아주어도 결과 화면·장소 창 밖 모든 요소(숨은 요소·::before/after)의
+     계산값이 그대로(복사본에서 .section-heading h2 하나를 빼면 조건 화면 제목·둘러보기 제목 letter-spacing 차이로 실패함을 확인), 네 파일이 DCL 뒤에 받아지고 순서·media 가 맞음,
+     네 파일을 붙잡으면 나중 묶음 JS 가 실행돼도 준비가 안 끝나 제출이 기다리고 결과 화면이 보이는 첫 순간에 네 파일이 적용돼 있음, 저장된 코스 링크·#date-plan 도 같음,
+     results.css 만 끊으면 추천 작업 0·안내, 놓아준 뒤 그 파일만 다시 받아 원래 순서. 고친 테스트(구조 단정만): test_css_structure(화면별 CSS 목록에 first-screen.css, 부품 파일 목록·!important 상한에
+     first-screen.css 28 — 복사한 규칙의 것), test_js_split(template 이 later-styles·later-scripts 둘). 로컬 전체(Windows, sqlite, msedge) 1757 통과·1 건너뜀·실패 0(30분 34초),
+     npm run test:security 27 통과, format_sources --check 41개, 새 테스트 ruff format·check 통과. CI 는 푸시 뒤 gh run list --branch perf/later-result-css.
+     주의: 주석에 '베끼다'를 쓰면 '꼈·낀'이 core 글꼴에 없어 test_core_fonts 가 실패 → '복사'.
+  ⑤ 되돌리는 법: index.html 의 template#later-styles 를 일반 link 넷으로 풀고 first-screen.css link·파일을 지우면 예전과 같다(later-scripts.js 의 CSS 부분은 template 이 없으면 아무것도 안 함,
+     app.js 의 #date-plan 기다림은 그대로 둬도 됨). 테스트 test_later_result_css 를 지우고 test_css_structure·test_js_split 의 단정을 되돌림. DB 변경 없음.
+  ⑥ 병합 판단(사용자): FCP −12% 는 5% 를 넘지만 DCL −1~4%·첫 화면 준비 +0~3%(나빠짐)·later:ready +1%. 값은 복잡도(template·로더·복사본 110개와 그 검사).
+     더 싸고 큰 대안 = 배포 때 CSS 주석 빼기(build-edge-pages.mjs 가 이미 JS 를 묶듯이) — 첫 화면 CSS 압축 약 62KB 중 27KB 가 주석. 이 브랜치와 함께 해도 되고 이것만 해도 됨.
+  ⑦ 배포 때 볼 것: / 의 head 에 first-screen.css 와 template#later-styles(안의 네 주소에 ?v=), 콘솔 DatemateLater.state === 'ready' 뒤 document.styleSheets 15개·print 없음,
+     느린 4G 로 결과 화면·둘러보기·장소 창을 처음 열 때 스타일 없는 순간이 없는지, js_split_measure.py(MEASURE_URL=운영)로 FCP·DCL·준비 비교(위 운영 111차 기준선).
 
 브랜치 perf/font-swap-chips(2026-11-29 밤, Windows 컴퓨터, 푸시만 — main 병합·배포 안 함): 웹 글꼴이 붙을 때 첫 화면 줄 수가 바뀌는 밀림(다음 할 일 ②).
   ① 판단(실기기 대체 글꼴에서도 생기나): 첫 화면 글은 Pretendard core(.woff2)가 붙기 전에 기기 대체 글꼴로 먼저 그려진다. 한글 음절 폭(글꼴 파일에서 읽음):

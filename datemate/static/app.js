@@ -35,8 +35,14 @@ window.addEventListener('hashchange', () => {
     setTab(true);
     search().catch(e => toast(e.message));
   } else if (location.hash === '#date-plan') {
-    setTab(false);
-    showPlannerPage(true, false);
+    // 결과 화면 CSS(template#later-styles)는 나중 묶음과 함께 온다 — 그 전에는 결과 화면을 스타일 없이 열지 않고, 준비된 뒤 아직 이 주소면 연다.
+    const open = () => {
+      if (location.hash !== '#date-plan') return;
+      setTab(false);
+      showPlannerPage(true, false);
+    };
+    if (DatemateLater.loaded) open();
+    else DatemateLater.ready().then(open, () => {});
   } else if (location.hash === '#curation') {
     navigateHomeSection(location.hash, false);
   } else if (location.hash === '#planner-section' || !location.hash) {

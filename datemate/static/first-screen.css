@@ -1,0 +1,166 @@
+/* 첫 화면 부품(2026-11-29 perf/later-result-css 정리). results·place-photos·plan-map·popups.css 는 나중에 받는다(index.html
+   template#later-styles, later-scripts.js 가 나중 묶음과 함께 붙이고 그 뒤에 결과 화면을 연다). 그 네 파일의 규칙 가운데 그 전에도 보일 수
+   있는 것을 원래 순서대로 글자 그대로 복사했다(설명 주석은 원본에만 — 첫 화면에 받는 양을 줄이려고 뺐다). 옮기지 않고 복사한 까닭: 네 파일이
+   그대로라 붙은 뒤 결과 화면 계산값이 예전과 같다(옮기면 같은 명시도 규칙의 순서가 바뀌어 비교 표 칸 너비가 달라졌다).
+   고칠 때: 원본을 고치면 여기도 같이 고친다. 여기에만 새 규칙을 쓰지 않는다. 검사 tests/test_later_result_css.py, 까닭·측정은 배포-이어가기.txt. */
+
+/* ── results.css 에서 복사 ── */
+.detail h3 { margin:15px 0; }
+.selection-indicator { font-size:12px; font-weight:750; padding:2px 8px; border:0; border-radius:999px; background:var(--hong); color:#fff; }
+.path-text { margin:10px 0 18px; padding:0; background:none; border:0; border-radius:12px; color:var(--ink); font-size:16px; font-weight:600; line-height:1.9; }
+.plan-preview-list { list-style:none; margin:0; padding:0; display:grid; gap:10px; }
+.plan-preview-card { display:flex; flex-direction:column; gap:2px; min-width:0; padding:12px 14px; border:1px solid var(--line); border-radius:10px; background:var(--platform); overflow-wrap:anywhere; word-break:keep-all; }
+.plan-preview-card .option-label { font-family:var(--font-head); font-weight:800; font-size:15px; color:var(--ink); }
+.plan-preview-card .option-purpose { font-family:var(--font-body); font-weight:600; color:var(--muted); }
+.plan-preview-card .option-route { font-size:16px; line-height:1.6; color:var(--ink); }
+.plan-preview-pending { font-size:14px; line-height:1.6; color:var(--muted); }
+.plan-preview-changes { border-left:4px solid var(--hong); background:var(--platform); padding:10px 14px; margin:0 0 16px; overflow-wrap:anywhere; }
+.plan-preview-changes strong { color:var(--ink); }
+.plan-preview-changes ul { margin:6px 0 0; padding-left:20px; }
+.detail .timeline-card>h4 { margin:2px 0 6px; font-size:21px; line-height:1.4; letter-spacing:-.7px; color:var(--ink); overflow-wrap:anywhere; }
+.place-blogs { margin:12px 0; overflow:hidden; font-size:15px; line-height:1.75; border:1px solid var(--line)!important; border-radius:10px!important; background:#fff!important; }
+.place-blogs>summary { min-height:44px; box-sizing:border-box; padding:12px; cursor:pointer; font-size:16px; font-weight:750; color:var(--ink)!important; }
+@media(max-width:600px) {
+  .place-blogs>summary { font-size:14px; }
+}
+.place-blogs h5 { font-size:14px; margin:14px 0 6px; }
+.naver-result-block { min-width:0; margin:8px 0; overflow:hidden; border:1px solid var(--line); border-radius:10px; background:#fff; }
+.naver-result-head { min-width:0; padding:8px 12px; background:var(--platform); border-bottom:1px solid var(--line); }
+.naver-result-head .naver-attribution { margin:0; }
+.naver-result-title { margin:0 0 2px; font-size:16px; line-height:1.5; font-weight:700; color:var(--ink); overflow-wrap:anywhere; }
+.naver-result-body { min-width:0; padding:4px 12px; }
+.naver-result-foot { display:flex; align-items:center; justify-content:space-between; gap:8px 12px; flex-wrap:wrap; padding:6px 12px 8px; border-top:1px solid var(--line); }
+.naver-result-pager:empty { display:none; }
+.naver-result-pager>button { margin:0; }
+.naver-result-foot>.naver-powered { min-height:32px; margin-left:auto; }
+.location-naver-block .naver-result-body { display:grid; gap:8px; padding:8px; }
+.location-result-address { display:block; font-size:14px; color:var(--muted); }
+.origin-naver-block { margin:8px 0; }
+.origin-naver-block .naver-result-body { padding:0; }
+.origin-naver-block .origin-search-results { margin:0; border:0; border-radius:0; }
+.public-data-source { margin:4px 0; font-size:14px; line-height:1.5; color:var(--muted); overflow-wrap:anywhere; }
+.public-data-note { margin:8px 0; }
+.blog-scope-note { margin:0 0 4px; }
+@keyframes blog-skeleton-pulse { 0%,100% { opacity:1; } 50% { opacity:.45; } }
+.verified-facts { padding:10px; border:1px solid var(--line)!important; border-radius:10px!important; background:#fff!important; }
+.verified-facts a { font-size:12px; }
+.detail table { white-space:normal; min-width:700px; }
+.detail td { min-width:85px; }
+.detail .cost-basis-note { margin:8px 0 12px; }
+.verification-notes { margin:12px 0; }
+.verification-notes>summary { cursor:pointer; font-weight:600; padding:8px 0; }
+.planning-decision { margin:22px 0 6px; padding:24px; border:0; border-radius:0; background:var(--platform); box-shadow:none; }
+@media(max-width:480px) {
+  .planning-decision { padding:18px; }
+}
+.planning-decision h3 { margin:0 0 8px; font-size:21px; line-height:1.5; letter-spacing:-0.5px; color:var(--ink); }
+@media(max-width:480px) {
+  .planning-decision>.actions { flex-direction:column; align-items:stretch; }
+}
+.planning-decision .actions button { min-height:46px; font-weight:700; border-radius:10px; }
+.planning-decision>.partner-agreement { margin:18px 0 0; padding-top:14px; padding-bottom:0; border-top:1px solid var(--line); }
+.planning-decision label { font-size:15px; color:var(--ink); }
+.planning-decision select,.planning-decision input { min-height:46px; font-size:16px; background-color:#fff; border-color:var(--line); border-radius:12px; }
+.planning-decision .decision-survey { margin:12px 0; }
+.planning-study .check { align-items:flex-start; }
+.planning-study input[type=checkbox] { flex:0 0 18px; margin-top:5px; accent-color:var(--hong); }
+.planning-decision p[role=status] { overflow-wrap:anywhere; }
+.leisure-choices { margin:12px 0 18px; padding:14px 18px; border:1px solid var(--line); border-radius:10px; background:#fff; }
+.leisure-choices>summary { min-height:28px; cursor:pointer; font-weight:750; color:var(--ink); }
+.leisure-choices .simple-activity-ideas button { min-height:44px; }
+.leisure-choices button[aria-pressed=true] { box-shadow:none; text-decoration:underline; text-underline-offset:4px;
+  background:var(--hong)!important; border-color:var(--hong)!important; color:#fff!important; }
+.course-search-panel { display:grid; gap:22px; margin-bottom:22px; }
+.course-search-memo { padding:23px; background:#fff!important; border:1px solid var(--line)!important; border-radius:10px!important; }
+.course-search-blogs .naver-result-block { margin:0; }
+.course-search-panel h3 { margin:6px 0; font-size:22px; overflow-wrap:anywhere; }
+.course-search-panel .naver-result-head>h3 { margin:0 0 2px; font-size:17px; line-height:1.5; }
+.experience-panel { margin:25px 0; }
+.experience-panel>details { padding:20px; border:1px solid var(--line)!important; border-radius:10px!important; background:#fff!important; }
+@media(max-width:760px) {
+  .experience-panel>details { padding:15px; }
+}
+.experience-panel summary { font-size:14px; color:var(--ink)!important; }
+.experience-panel button { margin:5px; }
+@media(max-width:760px) {
+  .experience-panel button { margin:5px 0; width:100%; }
+}
+.experience-panel select { background:white; }
+.experience-controls { margin-top:18px; padding:16px; background:#fff!important; border:1px solid var(--line)!important; border-radius:10px!important; }
+#explore-section { padding-top:28px; scroll-margin-top:0; }
+.catalog { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:17px; }
+@media(max-width:1000px) {
+  .catalog { grid-template-columns:repeat(2,1fr); }
+}
+@media(max-width:720px) {
+  .catalog { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+}
+@media(max-width:600px) {
+  .catalog { grid-template-columns:minmax(0,1fr); }
+}
+.section-heading { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:20px; }
+.section-heading h2 { min-width:0; margin:0; font-size:20px; letter-spacing:-.5px; color:var(--ink); overflow-wrap:anywhere; }
+@media(max-width:800px) {
+  .section-heading h2 { font-size:22px; }
+}
+.results-area .section-heading h2 { margin:0; }
+.section-heading .small { margin-left:auto; font-size:10px; }
+@media(max-width:760px) {
+  .section-heading .small { font-size:9px; }
+}
+.section-heading .step { display:none; }
+.results-area { min-width:0; }
+#planner-section .results-area { min-width:0; }
+.detail { margin-top:30px; --time:88px; --rail:40px; --band:calc(var(--time) + var(--rail)); }
+@media(max-width:800px) {
+  .detail { --time:0px; --rail:36px; }
+}
+.detail.panel { margin:0 0 32px; padding:24px 0; background:#fff; border:0; border-radius:0; box-shadow:none; }
+.condition-differences { margin:14px 0; padding:14px; font-size:13px; line-height:1.7; border-radius:0;
+  border:0!important; background:var(--warn-bg)!important; color:var(--ink)!important; }
+.condition-differences ul { margin:8px 0; padding-left:20px; }
+.condition-differences li { margin:5px 0; }
+@media print {
+  .detail { margin:0; }
+  .detail h3 { break-after:avoid; }
+  .detail.panel { border:0; box-shadow:none; }
+}
+.price-basis { display:block; margin:5px 0; font-size:11px; line-height:1.6; }
+.timeline-card .hint { overflow-wrap:anywhere; }
+.draft-stale .stale-change { display:block; margin-top:4px; }
+
+/* ── place-photos.css 에서 복사 ── */
+.photo-choices { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.photo-choices button { font-size:14px; }
+.photo-choices button[aria-pressed=true] { font-weight:750; }
+@media(max-width:800px) {
+  .photo-choices { grid-column:1/-1; }
+}
+@media print {
+  .photo-choices { display:none!important; }
+}
+.photo-choices button { border-radius:999px!important; }
+.photo-choices button[aria-pressed=true] { background:var(--hong)!important; border-color:var(--hong)!important; color:#fff!important; text-decoration:underline; text-underline-offset:4px; box-shadow:none; }
+
+/* ── plan-map.css 에서 복사 ── */
+.plan-map { margin:18px 0; min-width:0; max-width:100%; overflow:hidden; }
+.map { position:relative; min-height:220px; margin:18px 0; overflow:hidden; background:var(--platform); border-radius:14px; }
+.map svg { width:100%; height:230px; }
+@media print {
+  .map { break-inside:avoid; }
+}
+
+/* ── popups.css 에서 복사 ── */
+.popup-course {
+  margin-top:24px;
+  padding:20px 0 8px;
+  border-top:3px dashed var(--ink);
+  background:var(--paper);
+  min-width:0;
+  scroll-margin-top:100px;
+}
+.popup-course .section-heading h3 { margin:0; color:var(--ink); }
+.leaflet-pane.leaflet-popupHubs-pane { z-index:390; }
+@media(min-width:801px) and (min-height:600px) {
+  .plan-map-rail .plan-map { overflow:hidden; overflow:clip; }
+}

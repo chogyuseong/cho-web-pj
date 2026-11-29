@@ -18,10 +18,9 @@
 <link rel="stylesheet" href="/static/readability.css">
 <link rel="stylesheet" href="/static/line.css">
 <link rel="stylesheet" href="/static/home.css">
-<link rel="stylesheet" href="/static/results.css">
-<link rel="stylesheet" href="/static/place-photos.css">
-<link rel="stylesheet" href="/static/plan-map.css">
-<link rel="stylesheet" href="/static/popups.css">
+<!-- 결과 화면 CSS 네 개는 첫 화면에서 받지 않는다(2026-11-29): later-scripts.js 가 나중 묶음과 함께 template 자리에 붙인다. 첫 화면에 필요한 규칙은 first-screen.css. -->
+<link rel="stylesheet" href="/static/first-screen.css">
+<template id="later-styles"><link rel="stylesheet" href="/static/results.css"><link rel="stylesheet" href="/static/place-photos.css"><link rel="stylesheet" href="/static/plan-map.css"><link rel="stylesheet" href="/static/popups.css"></template>
 <link rel="stylesheet" href="/static/server-wake.css">
 <link rel="stylesheet" href="/static/redesign.css">
 <script src="/static/ko-text.js" defer></script>

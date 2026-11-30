@@ -47,13 +47,13 @@ def sources(page):
     return SCRIPT.findall((ROOT / "static" / page).read_text(encoding="utf-8"))
 
 
-def strip_sources(names):
+def strip_sources(names, call="build.stripJs(%s)"):
+    read = 'readFileSync(file, "utf8").replace(/^\\uFEFF/, "")'
     return node_module(
-        """import { readFileSync } from "node:fs";
-        const out = {};
-        for (const [name, file] of %s) out[name] = build.stripJs(readFileSync(file, "utf8").replace(/^\\uFEFF/, ""));
-        console.log(JSON.stringify(out));"""
-        % json.dumps([[name, str(ROOT / "static" / name)] for name in names])
+        'import { readFileSync } from "node:fs"; const out = {};'
+        f"for (const [name, file] of {json.dumps([[n, str(ROOT / 'static' / n)] for n in names])})"
+        f" out[name] = {call % read};"
+        "console.log(JSON.stringify(out));"
     )
 
 
@@ -98,9 +98,8 @@ def test_strip_keeps_names_and_drops_only_comments():
     declared = re.compile(r"^(?:async )?function\*? ?([\w$]+)|^(?:const|let|var|class) ([\w$]+)", re.M)
     names = sorted(set(sources("index.html") + sources("shared.html")))
     stripped = strip_sources(names)
-    again = node_module(
-        f"console.log(JSON.stringify({json.dumps(stripped)}, (k, v) => k ? build.stripJs(v) : v));"
-    )
+    # 줄인 글 전체를 명령 인자로 넘기면 Linux 한도(인자 하나 128KB)를 넘으므로 node 안에서 다시 줄여 견준다.
+    again = strip_sources(names, "build.stripJs(build.stripJs(%s))")
     assert again == stripped
     before = after = 0
     for name in names:

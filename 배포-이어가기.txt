@@ -7,8 +7,8 @@
 
 ★ 지금 상태 (2026-11-30 기준)
 ----------------------------------------------------------------------
-다음에 이어서 할 일(2026-11-30 오후, Mac — 114·115차 배포 뒤):
-  운영 = 115차(JS 주석 빼고 보내기, Version e387d4bf, main 357da7b, 2026-11-30 13:59 Mac). 114차 = CSS 주석 빼고 보내기(Version 54169c8c).
+다음에 이어서 할 일(2026-11-30 오후, Mac — 114~116차 배포 뒤):
+  운영 = 116차(앱 파일은 115차와 같음, Version eccfc332, main 05b5eee, 2026-11-30 15:32 Mac). 115차 = JS 주석 빼고 보내기(Version e387d4bf, main 357da7b). 114차 = CSS 주석 빼고 보내기(Version 54169c8c).
   main 과 운영의 앱 코드 같음(그 뒤 main 은 테스트·문서만). 급한 할 일 없음 — 남은 것은 아래 ⑤·⑥ 기록과 사용자 확인, 운영 근거 2026-12-29.
   CI 확인 주의: gh run watch 의 종료 코드나 백그라운드 알림이 아니라 gh run view 의 conclusion 이 success 인지 보고, 확인·병합·배포를 한 명령에 묶지 말 것(115차 실수).
   이 Windows 컴퓨터: datemate\.venv(pytest·msedge), Docker Desktop(%LOCALAPPDATA%\Programs\DockerDesktop), wrangler 로그인 됨. Claude 의 wrangler deploy 는 자동 권한 검사에서 막혀
@@ -100,6 +100,11 @@
      대상 파일(4개) 반복 — Docker(Linux chromium, sqlite) 25회·Windows(.venv, msedge) 20회를 동시에 돌려(서로 CPU 부하) 모두 4 통과·실패 0.
      한 번에 걸리는 시간 Docker 약 45초 → 26초(부드러운 스크롤을 기다리지 않아서). ruff check·format --check 통과. postgres 는 따로 안 돌림(이 테스트는 DB 차이 없음 [추정]) — CI 로 확인.
   · 되돌리는 법: 테스트 한 파일만 바뀜 — git revert. DB·앱·배포물 변경 없음.
+
+116번째 배포(2026-11-30 15:32, Version eccfc332-7c11-48fa-89b2-86dfc9a3e2ce, main 05b5eee): README·문서·테스트만 바뀐 뒤 사용자 요청으로 다시 배포.
+  · 배포 전 검사: CI 46362590007(05b5eee) conclusion success 5개(sqlite 1,756·postgres 1,752 통과)를 읽은 뒤 따로 배포. 115차(357da7b)와 운영에 들어가는 파일 차이 없음(git diff), 새로 올라간 정적 파일 0개, 컨테이너 이미지는 다시 만들어짐.
+  · 운영 확인(13분 접속 없이 기다린 뒤): / ·/shared·/feedback·/api/status 200, Server-Timing 있음, 세 화면이 싣는 CSS·JS 18개 모두 200·immutable·로컬과 바이트 같음, 402·1440px 페이지 오류 0·가로 넘침 0. 속도는 다시 재지 않음(파일이 같음).
+  · 되돌리는 법: npx wrangler rollback e387d4bf-0571-4d57-afd8-fa1171dadbb1(115차).
 
 115번째 배포(2026-11-30 13:59, Version e387d4bf-0571-4d57-afd8-fa1171dadbb1, main 357da7b = perf/strip-js-comments 병합): 배포할 때 JS 주석·공백 빼고 묶기.
   · 방식: build-edge-pages.mjs stripJs 가 acorn 8.15.0(cloudflare/vendor/acorn.mjs, npm 배포본과 바이트 같음, MIT)으로 토큰은 글자 그대로 두고 토큰 사이만 줄임(줄바꿈은 하나 남김).

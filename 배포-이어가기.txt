@@ -7,7 +7,7 @@
 
 ★ 지금 상태 (2026-11-30 기준)
 ----------------------------------------------------------------------
-다음에 이어서 할 일(2026-11-30 새벽, Windows 컴퓨터, 사용자 요청으로 기록·커밋·푸시 뒤 컴퓨터 종료):
+다음에 이어서 할 일(2026-11-30 오후, Mac — 114·115차 배포 뒤):
   운영 = 115차(JS 주석 빼고 보내기, Version e387d4bf, main 357da7b, 2026-11-30 13:59 Mac). 114차 = CSS 주석 빼고 보내기(Version 54169c8c).
   main 과 운영의 앱 코드 같음(그 뒤 main 은 테스트·문서만). 급한 할 일 없음 — 남은 것은 아래 ⑤·⑥ 기록과 사용자 확인, 운영 근거 2026-12-29.
   CI 확인 주의: gh run watch 의 종료 코드나 백그라운드 알림이 아니라 gh run view 의 conclusion 이 success 인지 보고, 확인·병합·배포를 한 명령에 묶지 말 것(115차 실수).
@@ -42,7 +42,7 @@
   권한: main 병합·푸시는 ~/.claude/settings.json 의 allow(Bash(git push *)·Bash(git merge *))로 허용(2026-11-29). 배포(wrangler)는 매번 확인.
   이 Mac(macOS): npm ci 로 wrangler 4.160.1, wrangler login(OAuth) 완료. Docker Desktop 이 켜져 있어야 배포됨(컨테이너 이미지).
 
-브랜치 perf/strip-css-comments(2026-11-30, Windows 컴퓨터, origin/main 798898a 에서, 병합·배포 안 함): 사용자에게 보내는 CSS 에서 주석 빼기(다음 할 일 ③-1).
+브랜치 perf/strip-css-comments(2026-11-30, Windows 컴퓨터, origin/main 798898a 에서, main 병합 e0b398d·114차 배포): 사용자에게 보내는 CSS 에서 주석 빼기(다음 할 일 ③-1).
   ① 방식: cloudflare/build-edge-pages.mjs(wrangler 의 custom build — 배포·wrangler dev 마다, docker build 보다 먼저 돎)가 JS 묶음과 같은 자리에서
      static/ 바로 아래 *.css 15개마다 사본 static/min/<이름>.css 를 쓴다(writeStrippedCss, .gitignore — 커밋 안 함). 엣지 assets(datemate/static)와
      컨테이너 이미지(Dockerfile 의 COPY datemate/static)에 둘 다 들어가 컨테이너가 깨어 있어도 같은 파일. 페이지는 /static/<이름>.css 를 /static/min/<이름>.css?v=<사본 해시>로
@@ -79,7 +79,7 @@
   ⑦ 되돌리는 법: static/min/ 을 지우면 원본을 보냄(임시). 아예: writeEdgePages 의 writeStrippedCss 호출을 빼고 배포. DB 변경 없음.
   ⑧ 배포 때 볼 것: 운영 / 의 CSS 링크가 /static/min/…?v= 이고 200·immutable, 화면 모양(첫 화면·결과·공유·피드백) 그대로, js_split_measure.py(MEASURE_URL=운영)로 FCP·준비.
 
-브랜치 fix/phone-bars-flaky(2026-11-29 밤, origin/main 76ae298 에서, 병합·배포 안 함): test_phone_fixed_bars_leave_room_for_content 간헐 실패 원인 확인.
+브랜치 fix/phone-bars-flaky(2026-11-29 밤, origin/main 76ae298 에서, main 병합 29ed89b·113차에 포함): test_phone_fixed_bars_leave_room_for_content 간헐 실패 원인 확인.
   앱 코드 변경 없음(테스트만), 검사 기준(스크롤 끝 틈 12px, '…로 이동' 칸 8px) 그대로.
   ① 실패 두 번: CI 46240980361 postgres '(375, 645.17, 616.41)' = 장소 둘러보기 단계, CI 46266882048 sqlite '(320, 1472.66, 798)' = 결과 화면 첫 폭.
   ② 원인(경합 — 테스트가 화면이 다 채워지기 전에 잼):

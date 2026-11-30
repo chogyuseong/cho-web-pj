@@ -270,7 +270,8 @@ def test_delay_badges_use_the_server_judgement(audit_page):
     page.wait_for_function("document.querySelector('#plan-detail .plan-more').open&&document.querySelector('#plan-detail details.delay-check').open")
     assert page.locator('#plan-detail .delay-check-form select').input_value() == '0'
     assert page.locator('#plan-detail .delay-check-form input').input_value() == '30'
-    page.wait_for_function("document.querySelector('#plan-detail .delay-check-result').textContent.trim().length>0")
+    # 계산 중 글('다시 계산하고 있어요…', delay-check.js)도 빈 글이 아니라, 그 글이 사라질 때까지 기다린 뒤 본다.
+    page.wait_for_function("(()=>{const t=document.querySelector('#plan-detail .delay-check-result').textContent.trim();return t&&!t.includes('다시 계산하고 있어요');})()")
     assert names[1] in page.locator('#plan-detail .delay-check-result').inner_text()
 
     # 일정 종료 초과(kind 'end')·영업 종료·자료 없음.

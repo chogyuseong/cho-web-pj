@@ -193,14 +193,17 @@ def test_route_is_expensive_rate_limited_and_leaves_the_plan_alone(monkeypatch, 
     monkeypatch.setenv('DATEMATE_IP_LOCAL_SEARCHES_PER_MINUTE', '1')
     # 같은 IP 의 다른 브라우저(세션)도 함께 센다. 계획은 만든 브라우저만 열 수 있어 각자 하나씩 만든다.
     address = unique_ip()
-    codes = []
+    codes, details = [], []
     for _ in range(2):
         with TestClient(app, client=(address, 1)) as client:
             client.get('/api/status')
             plan = store.save_plan(make_plan(transport='car'), store.owner_of(client.cookies['dm_session']))
             response = client.get(f"/api/plans/{plan['id']}/parking")
             codes.append(response.status_code)
-    assert codes == [200, 429] and response.json()['detail'] == '주차장 검색은 잠시 후 다시 시도해 주세요.'
+            details.append(response.json().get('detail'))
+    # CI 에서 [429, 429] 가 한 번 났다(2026-11-28, 원인 모름) — 다시 나면 어느 한도가 막았는지 남긴다.
+    assert codes == [200, 429], (address, details)
+    assert response.json()['detail'] == '주차장 검색은 잠시 후 다시 시도해 주세요.'
 
 
 def test_fee_and_hours_text():

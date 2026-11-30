@@ -9,6 +9,7 @@ later-scripts.js 가 DOMContentLoaded 뒤에 붙이는 나중 묶음(bundles/ind
 """
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -46,6 +47,72 @@ def sources(page):
     return SCRIPT.findall((ROOT / "static" / page).read_text(encoding="utf-8"))
 
 
+def strip_sources(names):
+    return node_module(
+        """import { readFileSync } from "node:fs";
+        const out = {};
+        for (const [name, file] of %s) out[name] = build.stripJs(readFileSync(file, "utf8").replace(/^\\uFEFF/, ""));
+        console.log(JSON.stringify(out));"""
+        % json.dumps([[name, str(ROOT / "static" / name)] for name in names])
+    )
+
+
+# 줄인 코드와 원본을 브라우저에서 각각 실행한 값이 같아야 하는 경계 사례.
+RUN_CASES = [
+    "var r = 'a /* 글 */ // b'; // 설명\nr",
+    "var r = `a  /* ${1 + /* 안 */ 2} */\n  // b`;\nr",
+    r"var r = /[/*]\/\/ +/.source; /* c */ r",
+    "var r = 8 / 2 /* c */ / 2; r",
+    "var i = 1; var r = i + /* c */ +i + - /* c */ -i; r",
+    "function f() { return /* c\n */ 1 } String(f())",
+    "function f() { return // c\n 1 } String(f())",
+    "var a = 1\n/* c */\nvar b = a\n++b\n;[a, b].join()",
+    "{ function g() { return 1 } } typeof g",
+    "var r = []; label: for (var i of [1, 2]) { for (;;) { r.push(i); continue label } } r.join()",
+    "'  두 칸  ' + String.raw`\\n  x` + '\\u00e9' + '</' + 'script>'",
+]
+
+
+def test_stripped_js_runs_like_the_source():
+    playwright = pytest.importorskip("playwright.sync_api")
+    stripped = node_module(
+        f"console.log(JSON.stringify({json.dumps(RUN_CASES)}.map(build.stripJs)));"
+    )
+    run = "code=>String((0,eval)(code))"
+    with playwright.sync_playwright() as pw:
+        browser = pw.chromium.launch(channel=os.getenv("DATEMATE_BROWSER_CHANNEL", "msedge"))
+        try:
+            for source, copy in zip(RUN_CASES, stripped):
+                values = []
+                for code in (source, copy):
+                    page = browser.new_page()
+                    values.append(page.evaluate(run, code))
+                    page.close()
+                assert values[0] == values[1], (source, copy)
+        finally:
+            browser.close()
+
+
+def test_strip_keeps_names_and_drops_only_comments():
+    """전역 이름은 다른 파일이 부르므로 그대로 남고, 다시 줄여도 같으며, 크기가 실제로 준다."""
+    declared = re.compile(r"^(?:async )?function\*? ?([\w$]+)|^(?:const|let|var|class) ([\w$]+)", re.M)
+    names = sorted(set(sources("index.html") + sources("shared.html")))
+    stripped = strip_sources(names)
+    again = node_module(
+        f"console.log(JSON.stringify({json.dumps(stripped)}, (k, v) => k ? build.stripJs(v) : v));"
+    )
+    assert again == stripped
+    before = after = 0
+    for name in names:
+        source = (ROOT / "static" / name).read_text(encoding="utf-8")
+        for match in declared.finditer(source):
+            word = match.group(1) or match.group(2)
+            assert re.search(rf"(?<![\w$]){re.escape(word)}(?![\w$])", stripped[name]), (name, word)
+        before += len(source.encode())
+        after += len(stripped[name].encode())
+    assert after < before * 0.75
+
+
 def chunks(page):
     """페이지의 이어진 스크립트 태그 덩어리별 원본 이름(묶음 하나가 되는 단위)."""
     html = (ROOT / "static" / page).read_text(encoding="utf-8")
@@ -62,15 +129,16 @@ def test_page_loads_its_bundles_in_source_order(page, route, bundles):
     # 덩어리 밖에 따로 남은 스크립트 태그가 없다(모든 원본이 어느 묶음엔가 들어간다).
     assert [name for names in groups for name in names] == sources(page)
     tags = []
+    stripped = strip_sources(sources(page))
     for names, bundle in zip(groups, bundles):
         assert len(names) >= 2
         path = ROOT / "static" / "bundles" / bundle
         text = path.read_bytes().decode("utf-8")
-        # 머리 = 원본 해시, 몸 = 원본 순서 그대로(BOM 만 빼고), 파일 사이에 줄바꿈과 ';'
+        # 머리 = 원본 해시, 몸 = 원본 순서 그대로(주석·공백만 줄이고 BOM 을 빼고), 파일 사이에 줄바꿈과 ';'
         assert text.startswith(static_pages.bundle_header(names))
         body = "".join(
             f"/* ---- {n} ---- */\n"
-            + (ROOT / "static" / n).read_bytes().decode("utf-8").removeprefix("﻿")
+            + stripped[n]
             + "\n;\n"
             for n in names
         )
@@ -135,7 +203,8 @@ def test_stale_or_missing_bundle_falls_back_to_source_tags(tmp_path, monkeypatch
     assert "/static/a.js?v=" in both()  # 묶음 없음
     node_module("console.log(JSON.stringify(build.writeBundles(ROOT)));", tmp_path)
     bundle = (static / "bundles" / "index.js").read_text(encoding="utf-8")
-    assert "﻿" not in bundle and "return 1}\n\n;\n/* ---- b.js ---- */\n(() =>" in bundle
+    assert "﻿" not in bundle
+    assert "function a(){return 1}\n\n;\n/* ---- b.js ---- */\n(() =>" in bundle
     page = both()
     assert "/static/bundles/index.js?v=" in page and "/static/a.js" not in page
     subprocess.run([NODE, "--check", str(static / "bundles" / "index.js")], check=True)

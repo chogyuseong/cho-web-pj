@@ -9,12 +9,12 @@
 ----------------------------------------------------------------------
 다음에 이어서 할 일(2026-11-30 오후, Mac — 114~117차 배포 뒤):
   운영 = 117차(앱 파일은 115·116차와 같음, Version 555cb73f, main 67e4e29, 2026-11-30 16:24 Mac). 116차 = Version eccfc332, main 05b5eee. 115차 = JS 주석 빼고 보내기(Version e387d4bf, main 357da7b). 114차 = CSS 주석 빼고 보내기(Version 54169c8c).
-  main 과 운영의 앱 코드 같음(그 뒤 main 은 테스트·문서만). 급한 할 일 없음 — 남은 것은 아래 ⑤·⑥ 기록과 사용자 확인, 운영 근거 2026-12-29.
+  main 과 운영의 앱 코드 같음(그 뒤 main 은 테스트·문서만). 급한 할 일 없음 — 남은 것은 아래 ⑤·⑥ 기록과 사용자 확인. 운영 근거는 2026-12-02 에 다시 확인(브랜치 data/evidence-recheck-1202) — 배포해야 운영 만료가 2027-01-01 로 늘어남(지금 운영은 2026-12-29 만료).
   CI 확인 주의: gh run watch 의 종료 코드나 백그라운드 알림이 아니라 gh run view 의 conclusion 이 success 인지 보고, 확인·병합·배포를 한 명령에 묶지 말 것(115차 실수).
   이 Windows 컴퓨터: datemate\.venv(pytest·msedge), Docker Desktop(%LOCALAPPDATA%\Programs\DockerDesktop), wrangler 로그인 됨. Claude 의 wrangler deploy 는 자동 권한 검사에서 막혀
     사용자가 `! npx wrangler deploy` 로 실행함. core.autocrlf=true(작업본 CRLF → Mac 에서 올린 파일과 해시 다름, 동작 같음).
   다음 순서(완성도 순):
-    ① [끝남 2026-11-29 밤, Windows] 운영 근거 10건 재확인 → checked_at 2026-11-29(아래 '운영 근거 재확인' 참고). 다음 만료 2026-12-29 — 그 전에 다시 확인.
+    ① [끝남 2026-12-02, Mac] 운영 근거 10건 재확인 → checked_at 2026-12-02(아래 '운영 근거 재확인(2026-12-02)'). 다음 만료 2027-01-01 — 그 전에 다시 확인(배포해야 운영에 반영).
     ② [고침·113차 배포 2026-11-30, 운영 390·402px CLS 0.0006] 글꼴이 붙을 때 첫 화면 줄 수가 바뀌는 밀림:
        실기기 대체 글꼴에서도 생김(맑은 고딕 360~430px 칩 -54~-108px·데스크톱 설명 줄, Noto 360·390·393px 칩 -54px·402px 카드 안 목록 -35px).
        첫 화면에만 size-adjust 로 맞춘 대체 글꼴을 더해 Windows 느린 조건 CLS 360px 0.106→0.0007, 390px 0.118→0.0005, 402px 0.089→0.0006(아래 브랜치 항목).
@@ -37,7 +37,7 @@
     DATEMATE_BROWSER_CHANNEL=chromium 으로 돌림. main 에서도 실패하는 것: test_core_fonts 픽셀 비교 3건(macOS 글자 렌더링). test_delay_badges_… 는 테스트 경합이라 고침(2026-11-30). 긴 테스트는 caffeinate -is 로(Mac 절전 때 시간 초과).
     CI 와 같은 Linux: Docker mcr.microsoft.com/playwright/python:v1.64.0-noble(venv 없음 → pip install --break-system-packages).
   사용자 확인 필요: 아이폰 실기기에서 결과 화면, 왼쪽 회색 탭이 다른 사이트에서도 보이는지, 첫 화면이 글꼴 붙을 때 움직이는지(Apple 글꼴은 맞추지 않음).
-  운영 근거 다음 만료 2026-12-29(두 박물관 공식 관람 안내 재확인 — 서울공예박물관 2027-01 야간개관 확대 반영).
+  운영 근거 다음 만료 2027-01-01(2026-12-02 확인분, 배포 뒤). 다음 확인 때 서울공예박물관 2027-01 야간개관이 실제로 시작됐는지와 전시1동 외 동도 늘었는지 볼 것.
   모델: 작업 에이전트는 Opus 기본(Fable 은 비용 2배 — 5시간 한도를 빨리 씀).
   권한: main 병합·푸시는 ~/.claude/settings.json 의 allow(Bash(git push *)·Bash(git merge *))로 허용(2026-11-29). 배포(wrangler)는 매번 확인.
   이 Mac(macOS): npm ci 로 wrangler 4.160.1, wrangler login(OAuth) 완료. Docker Desktop 이 켜져 있어야 배포됨(컨테이너 이미지).
@@ -190,6 +190,14 @@
   ⑤ 되돌리는 법: redesign.css 의 @font-face 넷과 .romance-hero font-family 한 줄을 지우면 예전과 같다(테스트 파일도 함께 지움). DB 변경 없음.
   ⑥ 배포 때 볼 것: 운영 / 를 안드로이드 Chrome·Windows(맑은 고딕) 좁은 창에서 열어 글꼴이 붙을 때 칩·예시 카드가 움직이지 않는지, js_split_measure.py(MEASURE_URL=운영,
      MEASURE_WIDTH=390·402)로 CLS. 아이폰 Safari 실기기에서 첫 화면이 글꼴 붙을 때 움직이는지(맞추지 않은 Apple SD Gothic Neo) — 움직이면 그 기기에서 폭을 재서 칸을 더함.
+
+운영 근거 재확인(2026-12-02, Mac): data/operating_evidence.json 10건 checked_at 2026-11-29 → 2026-12-02(값은 바꾸지 않음).
+  · Q12592360 대한민국역사박물관(m.much.go.kr/MUCH/contents/M01020100000.do): 10~18시(월화목금일)·수/토 21시·입장 종료 30분 전·휴관 1/1·설·추석 당일·무료 — 파일 값과 같음.
+  · Q97205213 서울공예박물관(craftmuseum.seoul.go.kr/preview/visit): 전시실 10:00~18:00·매주 월요일 휴관(공휴일이면 운영)·개인 자유관람·무료(대관전시 유료 가능)·종료 30분 전 — 같음.
+    '2027년 1월부터 야간개관 확대' 표(HTML colspan 으로 읽음): 전시1동만 화·수·금·토·일 21시, 목 18시, 월 휴관 / 전시2·3동·교육동 18시 / 문화상품점·공예도서실 화·수·토·일 19시·금 21시.
+    → 동마다 다르고 전시1동만 늘어 weekly_hours 를 넣지 않음(파일 scope '동별 야간 연장은 일정에 사용하지 않음' 그대로).
+    휴관 칸의 '1월 1일'은 따로 된 항목(p.bull)이라 박물관 전체 휴관으로 읽음 — data/operating_facts.json closed_dates 에 두 박물관 모두 2027-01-01 이 이미 있어 추가 안 함.
+  · 테스트: 근거를 쓰는 테스트 파일 23개 157 통과(이 Mac, 임시 python3.12 venv, chromium). 이 Mac 기본 python3 은 3.15 라 onnxruntime 설치 실패 — python3.12 로 venv 를 만들 것.
 
 운영 근거 재확인(2026-11-29 밤, Windows 컴퓨터, 사용자 확인 받음): data/operating_evidence.json 10건 checked_at 2026-10-29 → 2026-11-29.
   · Q12592360 = 대한민국역사박물관(m.much.go.kr/MUCH/contents/M01020100000.do): 10~18시(월화목금일)·수/토 21시까지·정기 휴무 없음(1/1·설·추석 당일 휴관)·무료·종료 30분 전 입장 마감 — 파일 값과 같음.

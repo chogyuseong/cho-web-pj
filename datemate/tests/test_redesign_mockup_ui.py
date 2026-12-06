@@ -34,7 +34,7 @@ def test_white_text_stays_readable_on_every_card_tone(audit_page):
     page, _, _ = audit_page
     tones = page.evaluate("""()=>[...document.querySelectorAll('#curation .curation-card')].map(c=>{const s=getComputedStyle(c);
       return {tone:c.dataset.tone,colors:['--tone','--tone-from','--tone-to'].map(n=>s.getPropertyValue(n))}})""")
-    assert len(tones) == 12 and all(t['tone'] for t in tones), tones
+    assert len(tones) == 13 and all(t['tone'] for t in tones), tones
     for item in tones:
         for color in item['colors']:
             assert contrast((255, 255, 255), hex_rgb(color)) >= 4.5, item
@@ -43,9 +43,12 @@ def test_white_text_stays_readable_on_every_card_tone(audit_page):
 
 def test_season_card_text_and_tags_match_the_filled_conditions(audit_page):
     page, _, _ = audit_page
-    # 태그가 약속한 조건을 실제로 채우는지: 이색 체험 '#예약 가능', 휴식 '#도보 10분 제한', 기념일 '#10만원대'(1인).
+    # 태그가 약속한 조건을 실제로 채우는지: 공방 '#예약 가능', 휴식 '#도보 10분 제한', 기념일 '#10만원대'(1인).
     values = page.evaluate("Object.fromEntries(SITUATION_THEMES.map(t=>[t.key,[t.tags,t.values]]))")
-    assert values['activity'][1]['reservation'] is True and '#예약 가능' in values['activity'][0]
+    assert values['craft'][1]['reservation'] is True and '#예약 가능' in values['craft'][0]
+    # 2026-12-06 활동 테마를 둘로: 공방은 체험·제작, 실내 놀이는 오락·놀이·레저·활동(볼링).
+    assert values['craft'][1]['themes'][0] == '체험·제작'
+    assert values['play'][1]['themes'][:2] == ['오락·놀이', '레저·활동'] and not values['play'][1].get('reservation')
     assert values['rest'][1]['max_walk'] == 10 and '#도보 10분 제한' in values['rest'][0]
     assert values['anniversary'][1]['budget_per_person'] == 100000 and '#10만원대' in values['anniversary'][0]
     assert values['after-work'][1]['start'] == '18:30' and values['after-work'][1]['end'] == '21:30'

@@ -177,9 +177,10 @@ def region_words(address, region=None):
             if len(match[1]) >= 2:
                 words.add(match[1])
     from .public_places import REGION_CODES
+    from .regions import MERGED_GWANGJU_JEONNAM
 
     for name in (region, *(t for t in str(address or "").split()[:1])):
-        if _compact(name) in REGION_CODES:
+        if _compact(name) in REGION_CODES or name in MERGED_GWANGJU_JEONNAM:
             words.add(_compact(name))
     return {word for word in words if len(word) >= 2}
 

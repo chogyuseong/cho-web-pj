@@ -208,7 +208,7 @@ def owner_page_photos(client, pid, place):
 
 def area_words(place):
     """Province plus city/county/district from the place itself, never a fixed city."""
-    from .regions import normalize_region, region_from_address
+    from .regions import MERGED_GWANGJU_JEONNAM, normalize_region, region_from_address
 
     address = (place.get("address") or "").split()
     region = normalize_region(place.get("region")) or region_from_address(place.get("address"))
@@ -216,7 +216,7 @@ def area_words(place):
         (
             word
             for index, word in enumerate(address)
-            if not (index == 0 and normalize_region(word))
+            if not (index == 0 and (normalize_region(word) or word in MERGED_GWANGJU_JEONNAM))
             and len(word) > 1
             and word.endswith(("구", "시", "군"))
         ),

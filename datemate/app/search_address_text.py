@@ -13,10 +13,10 @@ def street_address(value):
     match = re.search(r"(?:동|가|리)\s+(?:산\s*)?\d+(?:-\d+)?(?=\s|$|[,(])", text)
     if match:
         return text[: match.end()].strip()
-    from .regions import normalize_region
+    from .regions import region_from_address
 
     for district in re.finditer(r"([가-힣]+)\s+[가-힣]+(?:구|시|군)(?=\s|$)", text):
-        if normalize_region(district[1]):
+        if region_from_address(district[0]):
             return district[0]
     return ""
 

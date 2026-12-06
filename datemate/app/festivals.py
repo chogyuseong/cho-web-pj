@@ -19,12 +19,13 @@ from .tour_places import tour_body
 router = APIRouter()
 ENDPOINT = "https://apis.data.go.kr/B551011/KorService2/searchFestival2"
 DETAIL_ENDPOINT = "https://apis.data.go.kr/B551011/KorService2/detailIntro2"
+# 광주·전남은 전남광주통합특별시 코드 12 로 함께 받고 주소(normalize_item 의 region_from_address)로 가른다(2026-12-06).
 REGION_CODES = {
     "서울": "11",
     "부산": "26",
     "대구": "27",
     "인천": "28",
-    "광주": "29",
+    "광주": "12",
     "대전": "30",
     "울산": "31",
     "세종": "36",
@@ -33,7 +34,7 @@ REGION_CODES = {
     "충북": "43",
     "충남": "44",
     "전북": "52",
-    "전남": "46",
+    "전남": "12",
     "경북": "47",
     "경남": "48",
     "제주": "50",

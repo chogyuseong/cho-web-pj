@@ -4,7 +4,7 @@
 > - 5번 "TMAP 도보·대중교통 어댑터"는 제거됐습니다. TMAP 도보·대중교통 연동은 없어졌습니다. 도보·대중교통은 추정 시간만 보여 주고, 자동차만 네이버 길찾기를 씁니다.
 > - "Cloud SQL 복원"을 남은 검증으로 적었지만, 지금 운영 DB는 Neon PostgreSQL입니다. 2026-11-12에 Cloudflare(Worker + Containers)와 Neon PostgreSQL로 운영 배포했습니다.
 >
-> 지금 상태는 [README](../../README.md), [실행·설정 안내](../README.md), [배포-이어가기.txt](../../배포-이어가기.txt)를 보세요.
+> 지금 상태는 [README](../../README.md), [실행·설정 안내](../README.md), [배포-이어가기.txt](../../docs/handoff/배포-이어가기.txt)를 보세요.
 
 | 항목 | 적용 | 실제로 남은 검증 |
 | --- | --- | --- |

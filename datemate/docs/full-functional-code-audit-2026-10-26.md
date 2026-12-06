@@ -5,7 +5,7 @@
 > - Google Cloud Run/Cloud SQL을 전제로 한 부분이 있습니다. 2026-11-12에 Cloudflare(Worker + Containers)와 Neon PostgreSQL로 운영 배포했습니다.
 > - `check_live_catalog.py`는 지금 부산·카페 한 조건의 요청 시 검색을 확인합니다(500곳 검사가 아님).
 >
-> 지금 상태는 [README](../../README.md), [실행·설정 안내](../README.md), [배포-이어가기.txt](../../배포-이어가기.txt)를 보세요.
+> 지금 상태는 [README](../../README.md), [실행·설정 안내](../README.md), [배포-이어가기.txt](../../docs/handoff/배포-이어가기.txt)를 보세요.
 
 ## 판단
 

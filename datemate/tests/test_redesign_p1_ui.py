@@ -79,7 +79,7 @@ def test_visit_day_weather_suggests_indoor_without_inventing_a_forecast(audit_pa
 
 def test_server_messages_have_no_developer_words():
     from app.config import ROOT
-    for name in ('festivals.py', 'blog_search.py', 'explore.py', 'popup_api.py', 'main.py'):
+    for name in ('festivals.py', 'blog_search.py', 'explore.py', 'popup_api.py', 'main.py', 'api_places.py', 'api_plans.py', 'api_community.py', 'api_common.py'):
         text = (ROOT / 'app' / name).read_text(encoding='utf-8')
         for phrase in ('API 키를 설정하면', 'API 키가 설정되지', '키가 필요해요', '키가 설정되지 않아'):
             assert phrase not in text, (name, phrase)

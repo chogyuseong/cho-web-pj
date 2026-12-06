@@ -167,7 +167,7 @@ def test_old_saved_plans_are_cleaned_once_and_new_ones_are_left_alone():
 
 
 def test_cleaned_plan_opens_with_a_fresh_budget_check():
-    """정리한 코스를 열면 조건 확인을 다시 계산해(app/main.plan_row) 예전 합계로 '예산 이내'라고 말하지 않는다."""
+    """정리한 코스를 열면 조건 확인을 다시 계산해(app/api_common.plan_row) 예전 합계로 '예산 이내'라고 말하지 않는다."""
     from app.condition_audit import audit_plan
     from app.planner import recommend
     from app.models import Conditions

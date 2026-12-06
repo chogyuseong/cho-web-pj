@@ -42,7 +42,15 @@ from app import naver_cache, store  # noqa: E402
 from app.models import Conditions  # noqa: E402
 
 VISIT = "2026-11-21"  # 토요일
-BASE = dict(mode="real", allow_estimates=True, include_meal=True, start="13:00", end="19:00", count=3, visit_date=VISIT)
+BASE = dict(
+    mode="real",
+    allow_estimates=True,
+    include_meal=True,
+    start="13:00",
+    end="19:00",
+    count=3,
+    visit_date=VISIT,
+)
 
 
 def case(label, region, name, lat, lon, **patch):
@@ -52,32 +60,126 @@ def case(label, region, name, lat, lon, **patch):
 
 SEOUL = [
     case("성수 기본+식사", "서울", "서울 성수역 지역 중심", 37.5446, 127.0559),
-    case("홍대 카페+문화", "서울", "서울 홍대입구역 지역 중심", 37.5572, 126.9254, themes=["카페·미식", "문화·예술"]),
-    case("강남 볼링+맛집", "서울", "서울 강남역 지역 중심", 37.4979, 127.0276, request="볼링 치고 맛집 가고 싶어", transport="transit"),
-    case("익선동 전시+카페", "서울", "서울 종로3가역 지역 중심", 37.5716, 126.9916, request="전시 보고 카페 가기"),
-    case("잠실 오락+식사", "서울", "서울 잠실역 지역 중심", 37.5133, 127.1001, themes=["오락·놀이"]),
-    case("이태원 저녁", "서울", "서울 이태원역 지역 중심", 37.5345, 126.9946, start="17:00", end="22:00"),
-    case("망원 카페 집중", "서울", "서울 망원역 지역 중심", 37.556, 126.901, themes=["카페·미식"], theme_mode="focus", include_meal=False),
-    case("건대 방탈출+맛집", "서울", "서울 건대입구역 지역 중심", 37.5404, 127.0692, request="방탈출 하고 맛집 가기"),
+    case(
+        "홍대 카페+문화",
+        "서울",
+        "서울 홍대입구역 지역 중심",
+        37.5572,
+        126.9254,
+        themes=["카페·미식", "문화·예술"],
+    ),
+    case(
+        "강남 볼링+맛집",
+        "서울",
+        "서울 강남역 지역 중심",
+        37.4979,
+        127.0276,
+        request="볼링 치고 맛집 가고 싶어",
+        transport="transit",
+    ),
+    case(
+        "익선동 전시+카페",
+        "서울",
+        "서울 종로3가역 지역 중심",
+        37.5716,
+        126.9916,
+        request="전시 보고 카페 가기",
+    ),
+    case(
+        "잠실 오락+식사", "서울", "서울 잠실역 지역 중심", 37.5133, 127.1001, themes=["오락·놀이"]
+    ),
+    case(
+        "이태원 저녁",
+        "서울",
+        "서울 이태원역 지역 중심",
+        37.5345,
+        126.9946,
+        start="17:00",
+        end="22:00",
+    ),
+    case(
+        "망원 카페 집중",
+        "서울",
+        "서울 망원역 지역 중심",
+        37.556,
+        126.901,
+        themes=["카페·미식"],
+        theme_mode="focus",
+        include_meal=False,
+    ),
+    case(
+        "건대 방탈출+맛집",
+        "서울",
+        "서울 건대입구역 지역 중심",
+        37.5404,
+        127.0692,
+        request="방탈출 하고 맛집 가기",
+    ),
     case("노원 기본+식사", "서울", "서울 노원역 지역 중심", 37.6555, 127.0616),
-    case("신림 공방", "서울", "서울 신림역 지역 중심", 37.4842, 126.9297, request="공방 체험 하고 싶어"),
-    case("혜화 공연+저녁", "서울", "서울 혜화역 지역 중심", 37.5823, 127.0019, request="연극 보고 저녁 먹기", start="15:00", end="21:00"),
-    case("여의도 산책+식사", "서울", "서울 여의도역 지역 중심", 37.5216, 126.9243, themes=["산책·풍경"]),
+    case(
+        "신림 공방",
+        "서울",
+        "서울 신림역 지역 중심",
+        37.4842,
+        126.9297,
+        request="공방 체험 하고 싶어",
+    ),
+    case(
+        "혜화 공연+저녁",
+        "서울",
+        "서울 혜화역 지역 중심",
+        37.5823,
+        127.0019,
+        request="연극 보고 저녁 먹기",
+        start="15:00",
+        end="21:00",
+    ),
+    case(
+        "여의도 산책+식사",
+        "서울",
+        "서울 여의도역 지역 중심",
+        37.5216,
+        126.9243,
+        themes=["산책·풍경"],
+    ),
 ]
 OUTSIDE = [
     case("부산 해운대 기본", "부산", "부산 해운대역 지역 중심", 35.1631, 129.1635),
     case("전주 한옥마을 기본", "전북", "전북 전주 한옥마을 지역 중심", 35.8150, 127.1530),
     case("강릉 안목해변 기본", "강원", "강원 강릉 안목해변 지역 중심", 37.7716, 128.9477),
-    case("대구 동성로 카페+오락", "대구", "대구 동성로 지역 중심", 35.8690, 128.5940, themes=["카페·미식", "오락·놀이"]),
+    case(
+        "대구 동성로 카페+오락",
+        "대구",
+        "대구 동성로 지역 중심",
+        35.8690,
+        128.5940,
+        themes=["카페·미식", "오락·놀이"],
+    ),
     case("경주 황리단길 기본", "경북", "경북 경주 황리단길 지역 중심", 35.8375, 129.2095),
-    case("제주 애월 카페(자동차)", "제주", "제주 애월읍 지역 중심", 33.4630, 126.3100, transport="car", themes=["카페·미식", "산책·풍경"]),
+    case(
+        "제주 애월 카페(자동차)",
+        "제주",
+        "제주 애월읍 지역 중심",
+        33.4630,
+        126.3100,
+        transport="car",
+        themes=["카페·미식", "산책·풍경"],
+    ),
 ]
-EXPLORE = [("서울", "", ""), ("서울", "카페", ""), ("서울", "", "성수"), ("부산", "", ""), ("전북", "맛집", "전주 한옥마을")]
+EXPLORE = [
+    ("서울", "", ""),
+    ("서울", "카페", ""),
+    ("서울", "", "성수"),
+    ("부산", "", ""),
+    ("전북", "맛집", "전주 한옥마을"),
+]
 
 
 def provider_calls():
     with store.connect() as db:
-        rows = db.execute("SELECT provider,SUM(calls),SUM(errors) FROM provider_metrics GROUP BY provider").fetchall()
+        rows = db.execute(
+            "SELECT provider,SUM(calls),SUM(errors) FROM provider_metrics GROUP BY provider"
+        ).fetchall()
     return {row[0]: (int(row[1] or 0), int(row[2] or 0)) for row in rows}
 
 
@@ -120,7 +222,11 @@ def kind_of(place):
 
 
 def unmet(plan):
-    return [r["condition"] for r in plan.get("condition_checks") or [] if r.get("state") == "unmet" and r.get("condition") != "stay_minutes"]
+    return [
+        r["condition"]
+        for r in plan.get("condition_checks") or []
+        if r.get("state") == "unmet" and r.get("condition") != "stay_minutes"
+    ]
 
 
 def place_info(place, lookups):
@@ -149,17 +255,36 @@ def run_case(label, fields, owner, lookups):
     try:
         result = generate(c, owner)
     except Exception as exc:  # 실패도 결과다(실패 비율).
-        row.update(status="error", error=type(exc).__name__, plans=0, strict=0, seconds=round(time.perf_counter() - started, 1))
+        row.update(
+            status="error",
+            error=type(exc).__name__,
+            plans=0,
+            strict=0,
+            seconds=round(time.perf_counter() - started, 1),
+        )
         return row
     row["seconds"] = round(time.perf_counter() - started, 1)
     row["calls"] = delta(before_calls, provider_calls())
     after_public = public_stats()
     if after_public is not None:
-        row["public_api"] = {k: v - (before_public or {}).get(k, 0) for k, v in after_public.items() if v - (before_public or {}).get(k, 0)}
+        row["public_api"] = {
+            k: v - (before_public or {}).get(k, 0)
+            for k, v in after_public.items()
+            if v - (before_public or {}).get(k, 0)
+        }
     plans = result.get("plans") or []
-    strict = [p for p in plans if not p.get("best_effort") and not p.get("search_adjustments") and not unmet(p)]
-    row.update(status=result.get("status"), plans=len(plans), strict=len(strict),
-               unmet=sorted({x for p in plans for x in unmet(p)}), reasons=(result.get("reasons") or [])[:3])
+    strict = [
+        p
+        for p in plans
+        if not p.get("best_effort") and not p.get("search_adjustments") and not unmet(p)
+    ]
+    row.update(
+        status=result.get("status"),
+        plans=len(plans),
+        strict=len(strict),
+        unmet=sorted({x for p in plans for x in unmet(p)}),
+        reasons=(result.get("reasons") or [])[:3],
+    )
     # 후보 풀: 추천이 마지막에 쓴 조건(동네 기준점 포함)으로 다시 센다. 같은 사용자 범위라 그 추천이 찾은 후보가 보인다.
     conditions = Conditions.model_validate(plans[0]["conditions"]) if plans else c
     with naver_cache.scope(owner):
@@ -179,8 +304,14 @@ def run_case(label, fields, owner, lookups):
             with naver_cache.scope(owner):
                 info = place_info(place, lookups)
             # 가격: 등록·확인된 단가(confirmed)만 '있음'. 계획용 가정 금액(planning_assumption)과 미확인은 '확인 필요'.
-            info.update(price=cost.get("status") == "confirmed", price_assumed=cost.get("price_kind") == "planning_assumption",
-                        price_status=cost.get("status"), source=source_of(place), kind=kind_of(place), name=place["name"])
+            info.update(
+                price=cost.get("status") == "confirmed",
+                price_assumed=cost.get("price_kind") == "planning_assumption",
+                price_status=cost.get("status"),
+                source=source_of(place),
+                kind=kind_of(place),
+                name=place["name"],
+            )
             places.append(info)
     row["places"] = places
     row["courses"] = [" → ".join(p["name"] for p in plan["places"]) for plan in plans]
@@ -193,12 +324,23 @@ def run_explore(region, activity, q, owner):
     before_calls, before_public, started = provider_calls(), public_stats(), time.perf_counter()
     with naver_cache.scope(owner):
         data = explore.results(region, activity, q)
-    row = dict(region=region, activity=activity, q=q, status=data.get("status"), places=len(data.get("places") or []),
-               naver_blocks=len(data.get("naver_blocks") or []), seconds=round(time.perf_counter() - started, 1),
-               calls=delta(before_calls, provider_calls()))
+    row = dict(
+        region=region,
+        activity=activity,
+        q=q,
+        status=data.get("status"),
+        places=len(data.get("places") or []),
+        naver_blocks=len(data.get("naver_blocks") or []),
+        seconds=round(time.perf_counter() - started, 1),
+        calls=delta(before_calls, provider_calls()),
+    )
     after_public = public_stats()
     if after_public is not None:
-        row["public_api"] = {k: v - (before_public or {}).get(k, 0) for k, v in after_public.items() if v - (before_public or {}).get(k, 0)}
+        row["public_api"] = {
+            k: v - (before_public or {}).get(k, 0)
+            for k, v in after_public.items()
+            if v - (before_public or {}).get(k, 0)
+        }
     return row
 
 
@@ -225,7 +367,9 @@ def summarize(rows):
         three_plans=sum(r["plans"] >= 3 for r in done),
         plans_avg=round(sum(r["plans"] for r in done) / len(done), 2) if done else None,
         strict_cases=sum(r["strict"] > 0 for r in done),
-        strict_plan_share=round(100 * sum(r["strict"] for r in done) / max(1, sum(r["plans"] for r in done))),
+        strict_plan_share=round(
+            100 * sum(r["strict"] for r in done) / max(1, sum(r["plans"] for r in done))
+        ),
         pool_avg=round(sum(r.get("pool", 0) for r in done) / len(done), 1) if done else None,
         pool_min=min((r.get("pool", 0) for r in done), default=None),
         travel_avg=round(sum(travel) / len(travel), 1) if travel else None,
@@ -257,8 +401,11 @@ def main():
             pass
         row = run_case(name, fields, owner, "--no-info" not in args)
         rows.append(row)
-        print(f"[{label}] {name}: 상태 {row.get('status')} · {row['plans']}안(조건 그대로 {row['strict']}) · 후보 {row.get('pool')} "
-              f"{row.get('pool_by_source')} · {row['seconds']}초 · 호출 {row.get('calls')} {row.get('public_api') or ''}", flush=True)
+        print(
+            f"[{label}] {name}: 상태 {row.get('status')} · {row['plans']}안(조건 그대로 {row['strict']}) · 후보 {row.get('pool')} "
+            f"{row.get('pool_by_source')} · {row['seconds']}초 · 호출 {row.get('calls')} {row.get('public_api') or ''}",
+            flush=True,
+        )
         for course in row.get("courses", []):
             print("     ", course, flush=True)
     out = dict(label=label, set=which, visit=VISIT, summary=summarize(rows), rows=rows)
@@ -273,13 +420,20 @@ def main():
         second = [run_explore(*row, store.owner_of("measure-explore2-" + label)) for row in EXPLORE]
         out["explore"] = dict(first=first, other_user=second)
         for row in first + second:
-            print(f"[{label}] 둘러보기 {row['region']} {row['activity']} {row['q']}: {row['status']} · 장소 {row['places']} · "
-                  f"네이버 블록 {row['naver_blocks']} · 호출 {row['calls']} {row.get('public_api') or ''}", flush=True)
+            print(
+                f"[{label}] 둘러보기 {row['region']} {row['activity']} {row['q']}: {row['status']} · 장소 {row['places']} · "
+                f"네이버 블록 {row['naver_blocks']} · 호출 {row['calls']} {row.get('public_api') or ''}",
+                flush=True,
+            )
     print(json.dumps(out["summary"], ensure_ascii=False, indent=1))
     if "repeat_summary" in out:
-        print("다른 사용자로 다시:", json.dumps(out["repeat_summary"], ensure_ascii=False, indent=1))
+        print(
+            "다른 사용자로 다시:", json.dumps(out["repeat_summary"], ensure_ascii=False, indent=1)
+        )
     if "--json" in args:
-        Path(args[args.index("--json") + 1]).write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+        Path(args[args.index("--json") + 1]).write_text(
+            json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8"
+        )
 
 
 if __name__ == "__main__":

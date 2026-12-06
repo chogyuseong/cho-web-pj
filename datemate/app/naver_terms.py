@@ -29,7 +29,9 @@ NAVER_LICENSES = ("검색 결과", "검색 결과와 원문 인용")
 NAVER_PRICE_KINDS = ("web_reference", "naver_menu")
 EXPIRED_NAME = "보관 기간이 지난 검색 장소"
 AI_PLACEHOLDER = "네이버 검색 장소"
-EXPIRED_PRICE_BASIS = "블로그 검색에서 읽은 가격은 보관 기간(21일)이 지나 지웠어요. 가격은 확인 필요예요."
+EXPIRED_PRICE_BASIS = (
+    "블로그 검색에서 읽은 가격은 보관 기간(21일)이 지나 지웠어요. 가격은 확인 필요예요."
+)
 # 21일이 지나도 남기는 장소 필드(우리가 계산했거나 일정 계산에 필요한 값). 이름·주소·업종·설명·링크·좌표는 지운다.
 # 좌표(lat·lon)는 지역 검색 결과라 21일 뒤 None 으로 둔다(2026-11-20 후속 조치). 일정 시간·이동 시간은 이미 계산한 값이 남는다.
 KEEP_PLACE_FIELDS = (
@@ -102,13 +104,22 @@ def point_renames(plan, for_ai=False):
     if not isinstance(c, dict) or c.get("mode") != "real":
         return {}
     region = str(c.get("region") or "").strip()
-    origin_name = AI_ORIGIN_NAME if for_ai else (f"{region} · {EXPIRED_ORIGIN_NAME}" if region else EXPIRED_ORIGIN_NAME)
+    origin_name = (
+        AI_ORIGIN_NAME
+        if for_ai
+        else (f"{region} · {EXPIRED_ORIGIN_NAME}" if region else EXPIRED_ORIGIN_NAME)
+    )
     home_name = AI_HOME_NAME if for_ai else EXPIRED_HOME_NAME
     renames = {}
     for key, new in (("origin", origin_name), ("home", home_name), ("area_center", origin_name)):
         point = c.get(key)
         name = point.get("name") if isinstance(point, dict) else None
-        if isinstance(name, str) and name.strip() and not safe_point_name(name) and name not in renames:
+        if (
+            isinstance(name, str)
+            and name.strip()
+            and not safe_point_name(name)
+            and name not in renames
+        ):
             renames[name] = new
     return renames
 
@@ -139,7 +150,11 @@ def redact_text(text, strings, placeholder=AI_PLACEHOLDER):
     """strings 를 placeholder 로 바꾼다. strings 가 {문자열: 바꿀 말} 이면 문자열마다 그 말로 바꾼다(긴 것부터)."""
     if not isinstance(text, str) or not strings:
         return text
-    pairs = strings.items() if isinstance(strings, dict) else ((value, placeholder) for value in strings)
+    pairs = (
+        strings.items()
+        if isinstance(strings, dict)
+        else ((value, placeholder) for value in strings)
+    )
     for value, replacement in sorted(pairs, key=lambda pair: len(pair[0]), reverse=True):
         if value in text:
             text = text.replace(value, replacement)
@@ -153,12 +168,17 @@ def _redact(value, strings, placeholder):
         return [_redact(v, strings, placeholder) for v in value]
     if isinstance(value, dict):
         # 조건(conditions)은 통째로 가리지 않는다(이동 수단·지역 값이 바뀌면 코스를 열 수 없다). 출발지·귀가지 이름만 point_renames 로 바꾼다.
-        return {k: v if k in ("conditions", "id", "place_id") else _redact(v, strings, placeholder) for k, v in value.items()}
+        return {
+            k: v if k in ("conditions", "id", "place_id") else _redact(v, strings, placeholder)
+            for k, v in value.items()
+        }
     return value
 
 
 def _has_point(point):
-    return isinstance(point, dict) and all(isinstance(point.get(k), (int, float)) for k in ("lat", "lon"))
+    return isinstance(point, dict) and all(
+        isinstance(point.get(k), (int, float)) for k in ("lat", "lon")
+    )
 
 
 def _expire_prices(plan, places):
@@ -166,7 +186,9 @@ def _expire_prices(plan, places):
     changed = False
     costs = plan.get("costs") or []
     for index, row in enumerate(costs):
-        if not isinstance(row, dict) or not (row.get("price_evidence") or row.get("price_kind") in NAVER_PRICE_KINDS):
+        if not isinstance(row, dict) or not (
+            row.get("price_evidence") or row.get("price_kind") in NAVER_PRICE_KINDS
+        ):
             continue
         changed = True
         row.update(price_evidence=[], source=None, price_basis=EXPIRED_PRICE_BASIS, unit=None, amount=None, status="unknown",
@@ -182,7 +204,10 @@ def _expire_prices(plan, places):
                 place.pop("menu_pricing", None)
                 place.update(price=None, price_status="unknown")
     for place in places:
-        if isinstance(place, dict) and (place.get("menu_pricing") or {}).get("price_kind") in NAVER_PRICE_KINDS:
+        if (
+            isinstance(place, dict)
+            and (place.get("menu_pricing") or {}).get("price_kind") in NAVER_PRICE_KINDS
+        ):
             place.pop("menu_pricing", None)
             place.update(price=None, price_status="unknown")
             changed = True
@@ -190,11 +215,22 @@ def _expire_prices(plan, places):
         return
     # 합계·확정·추정·예산 차액을 남은 금액으로 다시 낸다(app/planner.evaluate·pricing.apply_prices 와 같은 식).
     total = [sum(row["amount"][i] for row in costs if row["amount"] is not None) for i in (0, 1)]
-    known = [sum(row["amount"][i] for row in costs if row["amount"] is not None and row.get("status") == "confirmed") for i in (0, 1)]
+    known = [
+        sum(
+            row["amount"][i]
+            for row in costs
+            if row["amount"] is not None and row.get("status") == "confirmed"
+        )
+        for i in (0, 1)
+    ]
     if "total" in plan:
         plan.update(total=total, confirmed=known, estimated=[total[i] - known[i] for i in (0, 1)])
         c = plan.get("conditions") or {}
-        if "remaining" in plan and not c.get("budget_unlimited") and isinstance(c.get("budget"), int):
+        if (
+            "remaining" in plan
+            and not c.get("budget_unlimited")
+            and isinstance(c.get("budget"), int)
+        ):
             plan["remaining"] = [c["budget"] - total[1], c["budget"] - total[0]]
 
 
@@ -220,7 +256,11 @@ def _expire_legs(plan, renames):
         if expired:
             leg["path"] = []
         try:
-            leg["link"] = app_link(a, b, leg.get("mode") or c.get("transport") or "walk") if _has_point(a) and _has_point(b) else None
+            leg["link"] = (
+                app_link(a, b, leg.get("mode") or c.get("transport") or "walk")
+                if _has_point(a) and _has_point(b)
+                else None
+            )
         except (KeyError, TypeError):
             leg["link"] = None
 
@@ -240,7 +280,9 @@ def strip_plan(plan, for_ai=False):
     strings.update(renames)
     plan.pop("course_search", None)
     plan.pop("blog_score", None)
-    plan["reasons"] = [REASON_PREFIX.sub("", r) if isinstance(r, str) else r for r in plan.get("reasons") or []]
+    plan["reasons"] = [
+        REASON_PREFIX.sub("", r) if isinstance(r, str) else r for r in plan.get("reasons") or []
+    ]
     places = []
     for place in plan.get("places") or []:
         if is_naver_place(place):
@@ -283,7 +325,9 @@ EXPIRED_CHANGE_MESSAGE = (
 
 
 def has_expired_places(plan):
-    return any(isinstance(p, dict) and p.get("naver_expired") for p in (plan or {}).get("places") or [])
+    return any(
+        isinstance(p, dict) and p.get("naver_expired") for p in (plan or {}).get("places") or []
+    )
 
 
 def ensure_changeable(plan):
@@ -297,7 +341,9 @@ def ensure_changeable(plan):
 def redact_history(history, plan):
     """LLM 에 넘기는 대화 기록에서 코스의 네이버 유래 문자열을 가린다(예전 답변에 장소 이름이 들어 있을 수 있음)."""
     strings = naver_strings(plan) if plan else []
-    return [dict(row, content=redact_text(row.get("content", ""), strings)) for row in history or []]
+    return [
+        dict(row, content=redact_text(row.get("content", ""), strings)) for row in history or []
+    ]
 
 
 # ---------------------------------------------------------------- 이력 보관 기한(21일)
@@ -339,7 +385,9 @@ def cleanup_expired_plans(now=None, batch=CLEANUP_BATCH):
                     payload, changed = json.dumps(stripped, ensure_ascii=False), True
                     cleaned += 1
             with store.connect() as db:
-                db.execute("UPDATE plans SET payload=?,naver_cleared=? WHERE id=?", (payload, now, row[0]))
+                db.execute(
+                    "UPDATE plans SET payload=?,naver_cleared=? WHERE id=?", (payload, now, row[0])
+                )
                 # 네이버 자료를 지운 코스의 질문·답변(일정 답변에 장소 이름·주소가 들어감)도 함께 지운다.
                 # 바꾼 코스(자식)의 대화는 아직 21일이 안 됐을 수 있어 아래의 기한 삭제만으로는 남는다.
                 if changed:
@@ -359,7 +407,11 @@ def place_from_owner_plans(place_id, now=None):
     from . import naver_cache, store
 
     owner = naver_cache.current_owner()
-    if not owner or not str(place_id).startswith(NAVER_ID_PREFIXES) or re.search(r"[%_\"\\]", str(place_id)):
+    if (
+        not owner
+        or not str(place_id).startswith(NAVER_ID_PREFIXES)
+        or re.search(r"[%_\"\\]", str(place_id))
+    ):
         return None
     now = time.time() if now is None else now
     with store.connect() as db:

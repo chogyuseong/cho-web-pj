@@ -29,9 +29,30 @@ POINTS = [
 ]
 GANGNEUNG = [
     base.case("강릉 기본", "강원", "강원 강릉 안목해변 지역 중심", 37.7716, 128.9477),
-    base.case("강릉 전시+카페", "강원", "강원 강릉 안목해변 지역 중심", 37.7716, 128.9477, request="전시 보고 카페 가기"),
-    base.case("강릉 공방 체험", "강원", "강원 강릉 안목해변 지역 중심", 37.7716, 128.9477, request="공방 체험 하고 싶어"),
-    base.case("강릉 문화·예술", "강원", "강원 강릉 안목해변 지역 중심", 37.7716, 128.9477, themes=["문화·예술"]),
+    base.case(
+        "강릉 전시+카페",
+        "강원",
+        "강원 강릉 안목해변 지역 중심",
+        37.7716,
+        128.9477,
+        request="전시 보고 카페 가기",
+    ),
+    base.case(
+        "강릉 공방 체험",
+        "강원",
+        "강원 강릉 안목해변 지역 중심",
+        37.7716,
+        128.9477,
+        request="공방 체험 하고 싶어",
+    ),
+    base.case(
+        "강릉 문화·예술",
+        "강원",
+        "강원 강릉 안목해변 지역 중심",
+        37.7716,
+        128.9477,
+        themes=["문화·예술"],
+    ),
 ]
 
 
@@ -53,7 +74,13 @@ def reach(name, region, lat, lon):
             nearest=items[0][1],
             **{f"within_{ring:g}km": sum(km <= ring for km, _ in items) for ring in RINGS},
         )
-    return dict(point=name, region=region, status=data["status"], districts=data.get("districts"), kinds=kinds)
+    return dict(
+        point=name,
+        region=region,
+        status=data["status"],
+        districts=data.get("districts"),
+        kinds=kinds,
+    )
 
 
 def plan_row(label, fields, owner):
@@ -84,20 +111,28 @@ def main():
         print(f"{row['point']}: {row['status']} · 시·군·구 {row['districts']}", flush=True)
         for kind, v in row["kinds"].items():
             rings = " ".join(f"{ring:g}km {v[f'within_{ring:g}km']}" for ring in RINGS)
-            print(f"   {kind}: 가장 가까운 곳 {v['nearest_km']}km({v['nearest']}) · {rings}", flush=True)
+            print(
+                f"   {kind}: 가장 가까운 곳 {v['nearest_km']}km({v['nearest']}) · {rings}",
+                flush=True,
+            )
     if "--no-plans" not in args:
         owner = store.owner_of("measure-reach")
         for label, fields in GANGNEUNG:
             row = plan_row(label, fields, owner)
             out["plans"].append(row)
-            print(f"[추천] {label}: {row['status']} · {row['plans']}안(조건 그대로 {row['strict']}) · 미충족 {row['unmet']} · "
-                  f"후보 {row['pool']} {row['pool_by_kind']} · 코스 종류 {row['course_kinds']}", flush=True)
+            print(
+                f"[추천] {label}: {row['status']} · {row['plans']}안(조건 그대로 {row['strict']}) · 미충족 {row['unmet']} · "
+                f"후보 {row['pool']} {row['pool_by_kind']} · 코스 종류 {row['course_kinds']}",
+                flush=True,
+            )
             for course in row["courses"] or []:
                 print("     ", course, flush=True)
     out["public_api_calls"] = base.public_stats()
     print("공공 API 호출·캐시:", out["public_api_calls"], flush=True)
     if "--json" in args:
-        Path(args[args.index("--json") + 1]).write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+        Path(args[args.index("--json") + 1]).write_text(
+            json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8"
+        )
 
 
 if __name__ == "__main__":

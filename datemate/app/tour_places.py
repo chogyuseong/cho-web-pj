@@ -83,7 +83,9 @@ FOOD_TYPE = "39"
 LODGING_TYPE = "32"
 # 넓은 곳의 관광공사 새 분류 앞부분: 자연관광 전체, 도시공원, 골목길·마을·둘레길.
 WIDE_LCLS = ("NA", "VE03", "VE04")
-WIDE_NAME = re.compile(r"(해변|해수욕장|해안|비치|공원|숲|산|오름|봉|호수|저수지|계곡|폭포|섬|수목원|정원|습지|둘레길|올레길|산책로|생태원)$")
+WIDE_NAME = re.compile(
+    r"(해변|해수욕장|해안|비치|공원|숲|산|오름|봉|호수|저수지|계곡|폭포|섬|수목원|정원|습지|둘레길|올레길|산책로|생태원)$"
+)
 # 느슨한 이름: 업종을 바꾸지 않는 머리·꼬리말, 같은 뜻으로 보는 꼬리말 묶음(긴 것 먼저), 그것만 남으면 쓰지 않는 흔한 낱말.
 NEUTRAL_HEADS = ("카페",)
 NEUTRAL_TAILS = ("본점", "카페")
@@ -101,7 +103,9 @@ GENERIC = {
     "산책로", "정원", "호수", "숲", "산", "섬", "본점", "맛집", "편의점", "주차장", "관광지", "센터",
 }  # fmt: skip
 # 지역 앞말을 알아보는 주소 낱말: 시·도, 시·군·구, 읍·면(동·리는 보지 않음 — 가게 이름에 흔히 들어 있다).
-_ADMIN = re.compile(r"^([가-힣]{1,6}?)(특별자치도|특별자치시|특별시|광역시|자치도|도|시|군|구|읍|면)$")
+_ADMIN = re.compile(
+    r"^([가-힣]{1,6}?)(특별자치도|특별자치시|특별시|광역시|자치도|도|시|군|구|읍|면)$"
+)
 _TAG = re.compile(r"^\s*\[[^\]]*\]\s*")
 _PAREN = re.compile(r"\s*\([^)]*\)\s*$")
 
@@ -230,7 +234,9 @@ def is_wide(place, row=None):
     lcls = str((row or {}).get("lclsSystm3") or (row or {}).get("lclsSystm1") or "")
     if lcls.startswith(WIDE_LCLS):
         return True
-    return place.get("category") == "산책·풍경" or bool(WIDE_NAME.search(_compact(clean_title(place.get("name")))))
+    return place.get("category") == "산책·풍경" or bool(
+        WIDE_NAME.search(_compact(clean_title(place.get("name"))))
+    )
 
 
 def link_radius_m(place, row=None):
@@ -283,7 +289,11 @@ def search_keyword(place):
 
     name = " ".join(without_branch(clean_title(place.get("name"))).split())
     words = region_words(place.get("address"), place.get("region"))
-    tokens = [t for t in name.split() if _compact(t) not in words and _compact(t) not in (*NEUTRAL_HEADS, *NEUTRAL_TAILS)]
+    tokens = [
+        t
+        for t in name.split()
+        if _compact(t) not in words and _compact(t) not in (*NEUTRAL_HEADS, *NEUTRAL_TAILS)
+    ]
     if len(tokens) > 1:
         tokens = [max(tokens, key=lambda t: len(_compact(t)))]
     keyword = tokens[0] if tokens else name
@@ -312,8 +322,14 @@ def _search_rows(place, client, base, outcome=None):
     from .course_search import without_branch
     from .public_places import _rejected_parameter, keyword_text
 
-    name = " ".join(without_branch(clean_title(place.get("name"))).split()) or str(place.get("name"))
-    keywords = [k for k in dict.fromkeys(keyword_text(k) for k in (search_keyword(place), name)) if len(k) >= 2]
+    name = " ".join(without_branch(clean_title(place.get("name"))).split()) or str(
+        place.get("name")
+    )
+    keywords = [
+        k
+        for k in dict.fromkeys(keyword_text(k) for k in (search_keyword(place), name))
+        if len(k) >= 2
+    ]
     rejected = 0
     for keyword in keywords:
         params = dict(base, keyword=keyword, arrange="A", numOfRows=LIST_ROWS, pageNo=1)
@@ -354,9 +370,20 @@ def info_cache_key(place):
         return "tour-listed-v1:" + str(place["tour_content_id"])
     if str(place.get("id") or "").startswith("public:store-"):
         return None
-    return "tour-place-v3:" + hashlib.sha256(
-        repr([place.get("id"), place.get("name"), place.get("address"), place.get("lat"), place.get("lon")]).encode()
-    ).hexdigest()
+    return (
+        "tour-place-v3:"
+        + hashlib.sha256(
+            repr(
+                [
+                    place.get("id"),
+                    place.get("name"),
+                    place.get("address"),
+                    place.get("lat"),
+                    place.get("lon"),
+                ]
+            ).encode()
+        ).hexdigest()
+    )
 
 
 # ---------------------------------------------------------------- 쉬는 날 → 휴무 요일 (2026-11-24)
@@ -365,7 +392,9 @@ def info_cache_key(place):
 # 예전에는 '언제 확인한 안내인지 모른다'는 까닭으로 글을 보여 주기만 했다 — 지금도 화면은 그 사실을 함께 적는다(plan-evidence.js).
 # 매주 쉬는 요일이 분명할 때만 쓴다. 애매하면(격주·몇째 주·부정기) None — 예전처럼 '연다'고 가정하고 '확인 필요'로 둔다.
 _WEEKDAYS = "월화수목금토일"
-_NOT_WEEKLY = re.compile(r"격주|째\s*주|마지막\s*주|[1-5]\s*주\s*차?|부정기|비정기|홀수|짝수|매월|격월")
+_NOT_WEEKLY = re.compile(
+    r"격주|째\s*주|마지막\s*주|[1-5]\s*주\s*차?|부정기|비정기|홀수|짝수|매월|격월"
+)
 _DAY_LIST = re.compile(r"((?:[월화수목금토일]\s*(?:요일)?\s*[,·/및와과\s]*\s*)+)요일")
 
 
@@ -375,7 +404,9 @@ def rest_weekdays(text):
     raw = re.sub(r"\s+", " ", str(text or "")).strip()
     if not raw:
         return None
-    if re.search(r"연중\s*무휴|휴무\s*없음|무휴", raw) and not re.search(r"[월화수목금토일]요일", raw):
+    if re.search(r"연중\s*무휴|휴무\s*없음|무휴", raw) and not re.search(
+        r"[월화수목금토일]요일", raw
+    ):
         return []
     if _NOT_WEEKLY.search(raw):
         return None
@@ -442,7 +473,12 @@ def tour_info(place, force=False):
     """dict(status, content_id, photo, hours, rest, source_url, link). status: available·not_found·key_missing·unavailable·not_applicable.
 
     link: listed(공공 자료 후보의 항목 그대로)·exact(같은 이름)·loose(느슨한 이름). radius_m: 연결에 쓴 거리."""
-    if place.get("demo") or place.get("lat") is None or place.get("lon") is None or not place.get("name"):
+    if (
+        place.get("demo")
+        or place.get("lat") is None
+        or place.get("lon") is None
+        or not place.get("name")
+    ):
         return dict(status="not_applicable")
     key = _key()
     if not key:
@@ -475,12 +511,17 @@ def tour_info(place, force=False):
                 result = dict(status="not_found")
                 store.cache(cache_key, result, MISS_SECONDS)
                 return result
-            content_id, type_id = str(row.get("contentid") or ""), str(row.get("contenttypeid") or "")
+            content_id, type_id = (
+                str(row.get("contentid") or ""),
+                str(row.get("contenttypeid") or ""),
+            )
             hours = rest = None
             menu = {}
             if type_id in HOURS_FIELDS and content_id.isdigit():
                 detail = observed_http(
-                    client.get, DETAIL_ENDPOINT, params=dict(base, contentId=content_id, contentTypeId=type_id)
+                    client.get,
+                    DETAIL_ENDPOINT,
+                    params=dict(base, contentId=content_id, contentTypeId=type_id),
                 )
                 detail.raise_for_status()
                 intro = (_items(detail) or [{}])[0]
@@ -497,7 +538,9 @@ def tour_info(place, force=False):
             license_type=license_type if photo else None,
             hours=hours,
             rest=rest,
-            source_url=f"https://korean.visitkorea.or.kr/detail/ms_detail.do?cotid={content_id}" if content_id else None,
+            source_url=f"https://korean.visitkorea.or.kr/detail/ms_detail.do?cotid={content_id}"
+            if content_id
+            else None,
             checked_at=date.today().isoformat(),
             link="exact" if exact else "loose",
             radius_m=link_radius_m(place, row),
@@ -553,7 +596,11 @@ def _listed_info(place, key, force=False):
             detail.raise_for_status()
             intro = (_items(detail) or [{}])[0]
             hours_field, rest_field = HOURS_FIELDS[type_id]
-            result.update(hours=_text(intro.get(hours_field)), rest=_text(intro.get(rest_field)), **_intro_menu(type_id, intro))
+            result.update(
+                hours=_text(intro.get(hours_field)),
+                rest=_text(intro.get(rest_field)),
+                **_intro_menu(type_id, intro),
+            )
         except (httpx.HTTPError, ValueError, TypeError, KeyError, AttributeError):
             store.cache(retry_key, True, FAIL_SECONDS)
             return result
@@ -628,7 +675,12 @@ def tour_images(content_id, force=False):
                 continue
             seen.add(url)
             photos.append(
-                dict(url=url, license_type=license_type, name=_text(item.get("imgname")), serial=str(item.get("serialnum") or "")[:40])
+                dict(
+                    url=url,
+                    license_type=license_type,
+                    name=_text(item.get("imgname")),
+                    serial=str(item.get("serialnum") or "")[:40],
+                )
             )
     except (httpx.HTTPError, ValueError, TypeError, KeyError, AttributeError):
         public_places.STATS["tour_image_failed"] += 1
@@ -667,7 +719,9 @@ def _photo_entry(place, info, url, license_type, suffix="", index=0):
         caption=label + " · " + how,
         author="한국관광공사",
         license="공공누리 " + kind,
-        license_url="https://www.kogl.or.kr/info/licenseType" + ("1" if kind == "제1유형" else "3") + ".do",
+        license_url="https://www.kogl.or.kr/info/licenseType"
+        + ("1" if kind == "제1유형" else "3")
+        + ".do",
         taken_at=None,
         checked_at=info.get("checked_at"),
         association=association,
@@ -694,10 +748,19 @@ def tour_photo_result(place, force=False):
             status = images["status"]
         for photo in images["photos"]:
             if all(photo["url"] != url for url, _, _ in found):
-                found.append((photo["url"], photo["license_type"], "-" + (photo["serial"] or str(len(found)))))
+                found.append(
+                    (
+                        photo["url"],
+                        photo["license_type"],
+                        "-" + (photo["serial"] or str(len(found))),
+                    )
+                )
         if found:
             status = "available"
-    photos = [_photo_entry(place, info, url, license_type, suffix, index) for index, (url, license_type, suffix) in enumerate(found[:MAX_PHOTOS])]
+    photos = [
+        _photo_entry(place, info, url, license_type, suffix, index)
+        for index, (url, license_type, suffix) in enumerate(found[:MAX_PHOTOS])
+    ]
     return dict(status=status, photos=photos)
 
 

@@ -55,7 +55,9 @@ def _blocked(plan, c):
     if has_expired_places(plan):
         return EXPIRED_CHANGE_MESSAGE
     if carried_delays(plan):
-        return "지각을 반영해 고친 코스는 순서를 견주지 않아요. 지연이 장소 순서에 맞춰 적혀 있어요."
+        return (
+            "지각을 반영해 고친 코스는 순서를 견주지 않아요. 지연이 장소 순서에 맞춰 적혀 있어요."
+        )
     if c.leg_modes:
         return "구간마다 이동 수단을 따로 정한 코스는 순서를 견주지 않아요. 순서를 바꾸면 그 설정이 사라져요."
     if count - len(_fixed(plan, c)) < 2:
@@ -126,7 +128,10 @@ def _find(plan):
                 continue
             best = ((saved, [-i for i in order]), order, candidate)
     if not best:
-        return None, f"지금 순서가 이동이 가장 짧거나, 다른 순서로는 {MIN_SAVING}분 넘게 줄지 않아요."
+        return (
+            None,
+            f"지금 순서가 이동이 가장 짧거나, 다른 순서로는 {MIN_SAVING}분 넘게 줄지 않아요.",
+        )
     (saved, _), order, candidate = best
     return dict(
         order=[places[i]["id"] for i in order],
@@ -147,7 +152,11 @@ def suggest(plan):
     found, reason = _find(plan)
     if found:
         found = {key: value for key, value in found.items() if key != "plan"}
-    return dict(suggestion=found, reason=reason, basis="지금 순서와 새 순서 모두 직선거리 기반 추정으로 견줬어요.")
+    return dict(
+        suggestion=found,
+        reason=reason,
+        basis="지금 순서와 새 순서 모두 직선거리 기반 추정으로 견줬어요.",
+    )
 
 
 def apply(plan, order, owner):
@@ -212,7 +221,9 @@ def apply_manual(plan, order, owner):
         raise Refused(reason.replace("순서를 견주지 않아요", "순서를 바꿀 수 없어요"))
     for i in _fixed(plan, c):
         if order[i] != ids[i]:
-            raise Refused(f"고정했거나 예약한 장소({places[i]['name']})는 자리를 옮기지 않아요. 고정을 풀면 옮길 수 있어요.")
+            raise Refused(
+                f"고정했거나 예약한 장소({places[i]['name']})는 자리를 옮기지 않아요. 고정을 풀면 옮길 수 있어요."
+            )
     by_id = {p["id"]: p for p in places}
     soft = bool(plan.get("best_effort"))
     with candidate_routes():

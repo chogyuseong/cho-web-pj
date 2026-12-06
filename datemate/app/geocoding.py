@@ -24,9 +24,12 @@ def district_at(lat, lon):
         )
         r.raise_for_status()
         region = r.json().get("results", [{}])[0].get("region", {})
-        from .regions import normalize_region
+        from .regions import region_from_address
 
-        province = normalize_region(region.get("area1", {}).get("name", ""))
+        # 통합특별시(전남광주)는 시·도 이름만으로 광주·전남을 가를 수 없어 시·군·구까지 함께 본다.
+        province = region_from_address(
+            " ".join(region.get(k, {}).get("name", "") for k in ("area1", "area2"))
+        )
         if not province:
             return ""
         return " ".join(

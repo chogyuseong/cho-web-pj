@@ -22,14 +22,27 @@ REGIONS = {
 
 ALIASES = {alias: region for region, names in REGIONS.items() for alias in names}
 
+# 광주광역시와 전라남도는 '전남광주통합특별시'로 합쳐졌다(2026-12-06 운영에서 확인: 네이버 검색·관광공사·상가정보 주소가 모두 새 이름,
+# 관광공사·상가정보 시·도 코드는 12). 화면은 예전처럼 광주·전남을 따로 고르게 두고, 새 주소는 다음 낱말(시·군·구)로 나눈다.
+# 광주의 자치구는 다섯이고 전남에는 자치구가 없어(시·군만) 구 이름으로 가를 수 있다.
+MERGED_GWANGJU_JEONNAM = ("전남광주통합특별시", "전남광주특별시", "전남광주")
+GWANGJU_DISTRICTS = ("동구", "서구", "남구", "북구", "광산구")
+
 
 def normalize_region(value):
+    """시·도 이름 → 우리 지역 이름. 통합특별시 이름만으로는 광주·전남을 가를 수 없어 None(주소는 region_from_address 로)."""
     return ALIASES.get(str(value or "").strip())
 
 
 def region_from_address(value):
-    first = str(value or "").strip().split(" ", 1)[0]
-    return normalize_region(first)
+    words = str(value or "").split()
+    if not words:
+        return None
+    if words[0] in MERGED_GWANGJU_JEONNAM:
+        if len(words) < 2:
+            return None
+        return "광주" if words[1] in GWANGJU_DISTRICTS else "전남"
+    return normalize_region(words[0])
 
 
 def same_region(place, region):

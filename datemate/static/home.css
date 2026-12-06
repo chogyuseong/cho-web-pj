@@ -502,4 +502,7 @@ body:not(.show-date-plan) .hero-photo { display:block; grid-area:photo; height:a
 @media print {
   .line-sample li::before { print-color-adjust:exact; -webkit-print-color-adjust:exact; }
 }
-
+/* 귀가지 칸은 「귀가 시간 · 교통비 포함」을 켰을 때만 보인다(꺼져 있으면 귀가지를 쓰지 않음 — app.js 는 return_home 일 때만 home 을 싣는다).
+   '지난번처럼 추천'처럼 스크립트가 체크를 바꿔도 따라가도록 :has 로 정한다. 칸은 눌러서 고르는 칸이라 손가락 모양(2026-11-24 사용자 피드백). */
+#conditions:not(:has(input[name=return_home]:checked)) #home-location { display:none; }
+#home-location input { cursor:pointer; }

@@ -20,7 +20,7 @@ def test_hero_follows_the_mockup(audit_page):
     assert page.locator('#hero-command, .hero-photo').count() == 0
     # 상황 칩: 글자는 예전과 같고, 칩마다 장식 아이콘(aria-hidden).
     chips = hero.locator('#hero-quick button')
-    assert chips.all_inner_texts() == ['비 오는 날 성수 실내', '퇴근 후 한남 3시간', '강릉 바다 드라이브', '어색함 없는 서촌 소개팅']
+    assert chips.all_inner_texts() == ['비 오는 날 성수 실내', '퇴근 후 한남 3시간', '강릉 커피거리 드라이브', '어색함 없는 서촌 소개팅']
     assert hero.locator('#hero-quick button svg[aria-hidden=true]').count() == 4
     # 예시 카드: 실제 추천이 아니라는 '예시', 장소 3곳과 도보 구간 2개.
     preview = hero.locator('.hero-preview')

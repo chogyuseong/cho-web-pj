@@ -7,7 +7,15 @@
 
 ★ 지금 상태 (2026-11-30 기준)
 ----------------------------------------------------------------------
-브랜치 chore/portfolio-polish(2026-12-06, Mac, data/evidence-recheck-1202 위에서 — 운영 배포 안 함, main 병합 전):
+118번째 배포(2026-12-06 Mac, main 28836e3 = PR #1 병합, Version 0c0c4b04-94d6-45de-8a26-a2eb01c30d00, wrangler 4.171.0 첫 배포):
+  · 바뀐 것: 아래 chore/portfolio-polish(앱 코드 포맷·main.py 라우터 분리, 경로·동작 같음) + filelock 4.3.3 + 운영 근거 확인일 2026-12-02(만료 2027-01-01).
+    화면(static)·Worker·Dockerfile·DB 마이그레이션은 그대로. PR CI 47618681577 성공 5개(main 병합 뒤 CI 47621478656 은 기록 시점에 진행 중).
+  · 새 버전 확인: /api/places/Q12592360?mode=real 의 operations_evidence.hours.checked_at 이 2026-12-02(옛 버전은 2026-11-29), Server-Timing 있음(컨테이너 응답).
+  · 운영 확인(Playwright chromium, 1440px): 코스 추천 5.2초, 장소 사진·블로그·메뉴·주소 검색(api_places), 코스 열기·순서 제안·교체 후보 8개·장소 교체·되돌리기(api_plans),
+    후기 목록·코스 질문(api_community), 축제 available — 모두 200, 5xx 0건.
+  · 되돌리는 법: npx wrangler rollback 555cb73f(117차, 전체 ID 는 npx wrangler versions list). DB 변경 없음(되돌리면 근거 만료는 2026-12-29 로 돌아감).
+
+브랜치 chore/portfolio-polish(2026-12-06, Mac, data/evidence-recheck-1202 위에서 — PR #1 로 main 병합·118차 배포):
   ① 문서 위치: 이 파일은 저장소 최상위에서 docs/handoff/배포-이어가기.txt 로 옮김. 예전 README 전문은 docs/project-details.md,
      PROJECT_NOTES.md 는 docs/PROJECT_NOTES.md. 최상위 README.md 는 소개용 요약(화면, 아키텍처, 기술 문제 5개, 품질, 실행)으로 새로 씀.
      코드·테스트 주석의 '배포-이어가기.txt' 이름은 그대로(파일 이름은 같음), 마크다운 링크만 새 경로로 고침. datemate/docs/README.md 는 문서 색인.

@@ -664,6 +664,17 @@ def nearest_outside(lat, lon, radius_km, region, accept):
     return dict(name=best[1], km=round(best[0], 1)) if best else None
 
 
+# 두 화면 지역이 한 시·도 코드를 나눠 쓰면(광주·전남 → 전남광주통합특별시 12, 2026-12-06) 시·도 목록 한 번에 두 지역이 섞여 온다.
+# 주소로 한쪽만 남기므로 같은 건수를 받으면 광주가 60건 중 25건만 남았다(운영 측정). 나눠 쓰는 코드는 그만큼 더 받는다.
+SHARED_CODE_ROWS = 3
+
+
+def _area_rows(code, rows):
+    """시·도 코드 code 로 받을 건수: 여러 지역이 함께 쓰는 코드면 rows × SHARED_CODE_ROWS."""
+    shared = sum(1 for value in REGION_CODES.values() if value == code) > 1
+    return rows * SHARED_CODE_ROWS if shared else rows
+
+
 def _lcls_params(prefix):
     """새 분류 조건: 'FD' / 'FD05' / 'FD050100' → lclsSystm1~3."""
     prefix = str(prefix or "")
@@ -676,6 +687,7 @@ def tour_area(region, content_type=None, lcls=None, rows=60):
     code = REGION_CODES.get(region)
     if not code:
         return dict(status="unavailable", rows=[])
+    rows = _area_rows(code, rows)
     params = dict(lDongRegnCd=code, arrange="Q", numOfRows=rows, **_lcls_params(lcls))
     if content_type:
         params["contentTypeId"] = content_type
@@ -727,6 +739,7 @@ def tour_keyword(region, keyword, rows=60):
     if len(keyword) < 2:
         return dict(status="too_short", rows=[])
     digest = hashlib.sha256(keyword.casefold().encode()).hexdigest()[:24]
+    rows = _area_rows(code, rows)
     params = dict(lDongRegnCd=code, keyword=keyword, arrange="Q", numOfRows=rows)
     return _tour_fetch(
         "tour_keyword",

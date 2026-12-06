@@ -82,7 +82,7 @@ def test_validation_errors_never_show_developer_text(audit_page):
 
 
 def test_request_box_has_the_server_limit_and_long_text_reads_in_korean(audit_page):
-    from app.main import ParseInput
+    from app.api_plans import ParseInput
     from app.models import Conditions
 
     def limit(model, name):

@@ -63,8 +63,15 @@ def allowed_source(url):
     except ValueError:
         return False
     host = (parts.hostname or "").lower()
-    return (parts.scheme == "https" and not parts.username and not parts.password and parts.port in (None, 443)
-            and any(host == suffix.lstrip(".") or host.endswith(suffix) for suffix in ALLOWED_HOST_SUFFIXES))
+    return (
+        parts.scheme == "https"
+        and not parts.username
+        and not parts.password
+        and parts.port in (None, 443)
+        and any(
+            host == suffix.lstrip(".") or host.endswith(suffix) for suffix in ALLOWED_HOST_SUFFIXES
+        )
+    )
 
 
 def allow_key(url):
@@ -161,9 +168,14 @@ def shrink(body, width):
             image.draft("RGB", (width, max(1, image.height * width // max(1, image.width))))
             image = ImageOps.exif_transpose(image)
             if image.width > width:
-                image = image.resize((width, max(1, round(image.height * width / image.width))), Image.Resampling.LANCZOS)
+                image = image.resize(
+                    (width, max(1, round(image.height * width / image.width))),
+                    Image.Resampling.LANCZOS,
+                )
             if image.mode not in ("RGB", "RGBA"):
-                image = image.convert("RGBA" if "A" in image.getbands() or image.mode == "P" else "RGB")
+                image = image.convert(
+                    "RGBA" if "A" in image.getbands() or image.mode == "P" else "RGB"
+                )
             out = io.BytesIO()
             image.save(out, "WEBP", quality=WEBP_QUALITY, method=4)
             return out.getvalue()

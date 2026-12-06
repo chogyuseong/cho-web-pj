@@ -8,6 +8,7 @@
 - 운영자가 처리한(resolved=1) 제보는 세지 않는다(예전과 같음).
 표를 바꾸지 않으므로 마이그레이션은 없다. created 는 예전부터 저장하던 유닉스 초다.
 """
+
 import time
 
 from . import store

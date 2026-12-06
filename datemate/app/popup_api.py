@@ -107,7 +107,9 @@ def search_query(region, q, visit):
 def raw_key(region, q, visit):
     # 검색어에 방문 연·월이 들어가므로 키에도 넣는다(같은 달 안의 다른 방문일은 같은 검색 결과를 쓴다).
     parts = [RAW_VERSION, region, q.casefold(), SORT, DISPLAY, 1, month_words(visit)]
-    return "popups-raw:" + hashlib.sha256(json.dumps(parts, ensure_ascii=False).encode()).hexdigest()
+    return (
+        "popups-raw:" + hashlib.sha256(json.dumps(parts, ensure_ascii=False).encode()).hexdigest()
+    )
 
 
 # ---------------------------------------------------------------- 잠금·한도

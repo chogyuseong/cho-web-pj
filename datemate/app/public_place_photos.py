@@ -2,7 +2,7 @@
 
 import hashlib
 from datetime import datetime, timezone
-from urllib.parse import urlsplit, urlencode, parse_qs, unquote
+from urllib.parse import urlsplit, parse_qs, unquote
 import httpx
 from . import naver_cache, store
 from .menus import states, dictionaries, identified, resolve, fetch_page, _limit

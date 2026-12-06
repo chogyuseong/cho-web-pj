@@ -127,13 +127,23 @@ def road_query(address):
     if not match:
         return None
     before = text[: match.start()].split()
-    district = before[-1] if before and re.fullmatch(r"[가-힣]{1,8}(?:구|군|시)", before[-1]) else ""
+    district = (
+        before[-1] if before and re.fullmatch(r"[가-힣]{1,8}(?:구|군|시)", before[-1]) else ""
+    )
     return " ".join(part for part in (district, match[1], match[2]) if part)
 
 
 def cache_key(place, part):
     digest = hashlib.sha256(
-        repr([place.get("id"), place.get("name"), place.get("address"), place.get("lat"), place.get("lon")]).encode()
+        repr(
+            [
+                place.get("id"),
+                place.get("name"),
+                place.get("address"),
+                place.get("lat"),
+                place.get("lon"),
+            ]
+        ).encode()
     ).hexdigest()
     return f"{CACHE_PREFIX}{part}:{digest}"
 
@@ -163,7 +173,13 @@ def store_matches(place, rows):
         except (KeyError, TypeError, ValueError):
             continue
         if distance(place, point) <= MAX_KM:
-            addresses.add(str(row.get("rdnmAdr") or row.get("lnoAdr") or (round(point["lat"], 5), round(point["lon"], 5))))
+            addresses.add(
+                str(
+                    row.get("rdnmAdr")
+                    or row.get("lnoAdr")
+                    or (round(point["lat"], 5), round(point["lon"], 5))
+                )
+            )
     return len(addresses)
 
 
@@ -216,7 +232,11 @@ def _license_rows(data):
     header = (data.get("response") or {}).get("header") or {}
     if str(header.get("resultCode") or "") not in ("0", "00"):
         raise ValueError("provider_error")
-    items = (body.get("items") or {}).get("item") if isinstance(body.get("items"), dict) else body.get("items")
+    items = (
+        (body.get("items") or {}).get("item")
+        if isinstance(body.get("items"), dict)
+        else body.get("items")
+    )
     rows = items if isinstance(items, list) else [items] if isinstance(items, dict) else []
     return [row for row in rows if isinstance(row, dict)], int(body.get("totalCount") or 0)
 
@@ -225,7 +245,11 @@ def _day(value):
     """'2026-03-02', '20260302', '2026-06-02 18:02:54' → '2026-03-02'. 읽을 수 없으면 None."""
     digits = re.sub(r"\D", "", str(value or ""))[:8]
     try:
-        return date(int(digits[:4]), int(digits[4:6]), int(digits[6:8])).isoformat() if len(digits) == 8 else None
+        return (
+            date(int(digits[:4]), int(digits[4:6]), int(digits[6:8])).isoformat()
+            if len(digits) == 8
+            else None
+        )
     except ValueError:
         return None
 
@@ -242,7 +266,9 @@ def license_matches(place, rows):
         if not ours or road_key(row.get("ROAD_NM_ADDR")) != ours:
             continue
         name = _compact(row.get("BPLC_NM"))
-        if not name or not any(name == n or (min(len(name), len(n)) >= 3 and (n in name or name in n)) for n in names):
+        if not name or not any(
+            name == n or (min(len(name), len(n)) >= 3 and (n in name or name in n)) for n in names
+        ):
             continue
         point = to_wgs84(row.get("CRD_INFO_X"), row.get("CRD_INFO_Y"))
         if point and distance(place, dict(lat=point[0], lon=point[1])) > MAX_KM:
@@ -258,7 +284,9 @@ def license_verdict(place, rows, kind):
         return None
     current = [row for row in matched if str(row.get("SALS_STTS_CD") or "") == OPEN_CODE]
     if current:
-        changed = max((_day(row.get("LAST_MDFCN_PNT")) or "" for row in current), default="") or None
+        changed = (
+            max((_day(row.get("LAST_MDFCN_PNT")) or "" for row in current), default="") or None
+        )
         return dict(status="open", kind=kind, modified_on=changed, checked_at=_now())
     if all(str(row.get("SALS_STTS_CD") or "") == CLOSED_CODE for row in matched):
         closed = max((_day(row.get("CLSBIZ_YMD")) or "" for row in matched), default="") or None
@@ -284,13 +312,25 @@ def license_lookup(place, client):
                 "returnType": "json",
                 "cond[ROAD_NM_ADDR::LIKE]": query,
             }
-            response = observed_http(client.get, LICENSE_URLS[kind], hold_slot=False, params=params, timeout=LICENSE_TIMEOUT)
+            response = observed_http(
+                client.get,
+                LICENSE_URLS[kind],
+                hold_slot=False,
+                params=params,
+                timeout=LICENSE_TIMEOUT,
+            )
             response.raise_for_status()
             rows, total = _license_rows(response.json())
             if total > len(rows):
                 # 큰 건물은 인허가가 100건을 넘는다. 이름 조건을 더해 한 번 더 찾는다.
                 params["cond[BPLC_NM::LIKE]"] = without_branch(place["name"])
-                response = observed_http(client.get, LICENSE_URLS[kind], hold_slot=False, params=params, timeout=LICENSE_TIMEOUT)
+                response = observed_http(
+                    client.get,
+                    LICENSE_URLS[kind],
+                    hold_slot=False,
+                    params=params,
+                    timeout=LICENSE_TIMEOUT,
+                )
                 response.raise_for_status()
                 rows, _ = _license_rows(response.json())
         except (httpx.HTTPError, ValueError, TypeError, KeyError, AttributeError):
@@ -318,7 +358,8 @@ def lookup(place):
     wanted = {
         part: fn
         for part, fn in (("store", store_lookup), ("license", license_lookup))
-        if not store.cached(cache_key(place, part)) and not store.cached(cache_key(place, part + "-retry"))
+        if not store.cached(cache_key(place, part))
+        and not store.cached(cache_key(place, part + "-retry"))
     }
     if not wanted:
         return
@@ -387,7 +428,11 @@ def closed_ids(places):
     if not targets:
         return set()
     found = store.cached_many([cache_key(p, "license") for p in targets])
-    return {p["id"] for p in targets if (found.get(cache_key(p, "license")) or {}).get("status") == "closed"}
+    return {
+        p["id"]
+        for p in targets
+        if (found.get(cache_key(p, "license")) or {}).get("status") == "closed"
+    }
 
 
 def prefetch(places):
@@ -428,7 +473,9 @@ def verify_identity(place):
         return dict(unknown, reason="not_applicable")
     if not _key():
         return dict(unknown, reason="key_missing")
-    found = store.cached_many([cache_key(place, part) for part in ("store", "license", "store-retry", "license-retry")])
+    found = store.cached_many(
+        [cache_key(place, part) for part in ("store", "license", "store-retry", "license-retry")]
+    )
     shop, permit = found.get(cache_key(place, "store")), found.get(cache_key(place, "license"))
     waiting = [
         part
@@ -463,5 +510,13 @@ def verify_identity(place):
         )
     # 조회가 실패해 다시 시도를 기다리는 자료가 있으면 '없음'이 아니라 '연결 실패'(unavailable)로 답한다. 2026-11-20 운영 키가 어긋났던 동안
     # 실패한 조회가 not_found 로 보였다(금호미술관·국립현대미술관 서울). 판정 저장은 그때도 하지 않았다(실패는 RETRY_SECONDS 표시만).
-    failed = [part for part, hit in (("store", shop), ("license", permit)) if hit is None and cache_key(place, part + "-retry") in found]
-    return dict(unknown, pending=pending, reason="checking" if pending else "unavailable" if failed else "not_found")
+    failed = [
+        part
+        for part, hit in (("store", shop), ("license", permit))
+        if hit is None and cache_key(place, part + "-retry") in found
+    ]
+    return dict(
+        unknown,
+        pending=pending,
+        reason="checking" if pending else "unavailable" if failed else "not_found",
+    )

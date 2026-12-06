@@ -75,7 +75,16 @@ class Trace:
         with self.lock:
             row = self.calls.setdefault(
                 (stage, provider, kind),
-                dict(count=0, failed=0, rejected=0, ms=0.0, max_ms=0.0, observed=0, new_connections=0, connect_ms=0.0),
+                dict(
+                    count=0,
+                    failed=0,
+                    rejected=0,
+                    ms=0.0,
+                    max_ms=0.0,
+                    observed=0,
+                    new_connections=0,
+                    connect_ms=0.0,
+                ),
             )
             if outcome == "rejected":
                 row["rejected"] += 1
@@ -160,8 +169,12 @@ class Trace:
             # 단계별 요약에 연결 재사용 여부를 더한다(알 수 있는 호출만: connection_observed).
             target = stage_overlap.get(row["stage"])
             if target is not None and row["connection_observed"]:
-                target["connection_observed"] = target.get("connection_observed", 0) + row["connection_observed"]
-                target["new_connections"] = target.get("new_connections", 0) + row["new_connections"]
+                target["connection_observed"] = (
+                    target.get("connection_observed", 0) + row["connection_observed"]
+                )
+                target["new_connections"] = (
+                    target.get("new_connections", 0) + row["new_connections"]
+                )
                 target["connect_ms"] = target.get("connect_ms", 0) + row["connect_ms"]
         return dict(
             total_ms=round(total),
@@ -199,7 +212,10 @@ class ConnectionProbe:
         elif event == "connection.connect_tcp.started":
             self.new = True
             self.started = time.perf_counter()
-        elif event in ("connection.connect_tcp.complete", "connection.start_tls.complete") and self.started:
+        elif (
+            event in ("connection.connect_tcp.complete", "connection.start_tls.complete")
+            and self.started
+        ):
             self.connect_ms = (time.perf_counter() - self.started) * 1000
 
     def result(self):

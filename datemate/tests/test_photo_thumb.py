@@ -141,7 +141,7 @@ def test_ip_limit(origin, monkeypatch):
 
 
 def test_media_response_adds_thumb_urls_and_allows_only_those(monkeypatch):
-    from app import main as app_main
+    from app import api_places as app_main
     allowed, other = source_url(), 'https://example.com/a.jpg'
     data = dict(status='available', photos=[dict(kind='place_public', image_url=allowed, url=allowed, title='a'),
                                             dict(kind='place_public', image_url=other, source=other, title='b')])
@@ -165,7 +165,7 @@ def test_media_response_adds_thumb_urls_and_allows_only_those(monkeypatch):
 def test_leisure_grid_requests_get_thumbs_and_only_listed_photos_are_fetched(origin, monkeypatch, params):
     """레저 사진 격자(static/leisure.js)가 부르는 /media 세 가지(기본·후기 대체·다시 찾기)도 thumb_url 을 받고,
     그 응답이 내보낸 주소만 /photo-thumb 로 줄여 준다. 응답에 없던 주소(같은 허용 호스트라도)는 받지 않고 404."""
-    from app import main as app_main
+    from app import api_places as app_main
     from app.catalog import places
     listed, unlisted = source_url(), source_url()
     data = dict(status='available', photo_source='matched_review_photos',

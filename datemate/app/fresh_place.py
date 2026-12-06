@@ -21,7 +21,7 @@ MIN_HISTORY = 1
 # 많이 쌓여 있어도 같은 모드 기록을 찾도록 SCAN_LIMIT 개까지 더 읽는다.
 SCAN = 60
 SCAN_LIMIT = 300
-DEFAULT_FAMILIAR = ['식사', '카페']
+DEFAULT_FAMILIAR = ["식사", "카페"]
 
 
 def familiar_groups(owner, mode):
@@ -33,33 +33,33 @@ def familiar_groups(owner, mode):
     with store.connect() as db:
         for offset in range(0, SCAN_LIMIT, SCAN):
             rows = db.execute(
-                'SELECT payload FROM plans WHERE owner=? AND parent IS NULL ORDER BY created DESC LIMIT ? OFFSET ?',
+                "SELECT payload FROM plans WHERE owner=? AND parent IS NULL ORDER BY created DESC LIMIT ? OFFSET ?",
                 (owner, SCAN, offset),
             ).fetchall()
             for row in rows:
-                plan = json.loads(row['payload'])
-                if (plan.get('conditions') or {}).get('mode') != mode:
+                plan = json.loads(row["payload"])
+                if (plan.get("conditions") or {}).get("mode") != mode:
                     continue
-                key = plan.get('recommendation_group_id') or plan.get('id')
+                key = plan.get("recommendation_group_id") or plan.get("id")
                 if key not in runs and len(runs) == RECENT:
                     continue
-                runs[key] = {place_group(p) for p in plan.get('places') or []}
+                runs[key] = {place_group(p) for p in plan.get("places") or []}
             # RECENT 번을 다 찾았으면 다음 쪽은 같은 추천의 나머지 안뿐이라(첫 안 = 가장 먼저 저장) 한 쪽만 더 읽는다.
             if len(rows) < SCAN or (len(runs) == RECENT and offset):
                 break
     seen = list(runs.values())
     if len(seen) < MIN_HISTORY:
-        return list(DEFAULT_FAMILIAR), 'default'
+        return list(DEFAULT_FAMILIAR), "default"
     need = math.ceil(len(seen) / 3)
-    return [g for g in GROUP_ORDER if sum(g in groups for groups in seen) >= need], 'history'
+    return [g for g in GROUP_ORDER if sum(g in groups for groups in seen) >= need], "history"
 
 
 def with_familiar(conditions, owner):
     """조건의 익숙한 종류를 서버 값으로 채운다. 켜지 않았으면 비운다(저장되는 조건 모양이 예전과 같다)."""
     if not conditions.fresh_one:
-        return conditions.model_copy(update={'fresh_familiar': [], 'fresh_basis': ''})
+        return conditions.model_copy(update={"fresh_familiar": [], "fresh_basis": ""})
     groups, basis = familiar_groups(owner, conditions.mode)
-    return conditions.model_copy(update={'fresh_familiar': groups, 'fresh_basis': basis})
+    return conditions.model_copy(update={"fresh_familiar": groups, "fresh_basis": basis})
 
 
 def fresh_indexes(plan, c):
@@ -68,7 +68,11 @@ def fresh_indexes(plan, c):
         return []
     from .option_diversity import place_group
 
-    return [i for i, p in enumerate(plan['places']) if place_group(p) not in c.fresh_familiar and place_group(p) != '기타']
+    return [
+        i
+        for i, p in enumerate(plan["places"])
+        if place_group(p) not in c.fresh_familiar and place_group(p) != "기타"
+    ]
 
 
 def fresh_penalty(plan, c):
@@ -86,18 +90,20 @@ def audit_row(plan, c):
     from .option_diversity import GROUP_LABELS, place_group
 
     found = fresh_indexes(plan, c)
-    plan.pop('fresh_place', None)
+    plan.pop("fresh_place", None)
     if found:
         index = found[0]
-        group = place_group(plan['places'][index])
-        plan['fresh_place'] = dict(index=index, group=group, label=GROUP_LABELS[group])
-        state = 'met'
-        message = f"{plan['places'][index]['name']}({GROUP_LABELS[group]}) — 최근 코스에 드물던 종류예요."
+        group = place_group(plan["places"][index])
+        plan["fresh_place"] = dict(index=index, group=group, label=GROUP_LABELS[group])
+        state = "met"
+        message = (
+            f"{plan['places'][index]['name']}({GROUP_LABELS[group]}) — 최근 코스에 드물던 종류예요."
+        )
         if len(found) > 1:
-            message += f' 새로운 종류가 {len(found)}곳 들어갔어요.'
+            message += f" 새로운 종류가 {len(found)}곳 들어갔어요."
     else:
-        state = 'unknown'
-        message = '지금 코스에는 최근 코스에 드물던 종류가 없어요. 이 동네 후보에 없거나 장소를 바꿨을 수 있어요.'
-    if c.fresh_basis == 'default':
-        message += ' 최근 코스 기록이 적어 식사·카페를 익숙한 종류로 봤어요.'
+        state = "unknown"
+        message = "지금 코스에는 최근 코스에 드물던 종류가 없어요. 이 동네 후보에 없거나 장소를 바꿨을 수 있어요."
+    if c.fresh_basis == "default":
+        message += " 최근 코스 기록이 적어 식사·카페를 익숙한 종류로 봤어요."
     return state, message

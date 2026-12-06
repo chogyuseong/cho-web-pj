@@ -1,6 +1,8 @@
-"""Format the maintained architecture boundary; --check is used in CI.
+"""Format (and with --check, verify) Python and JavaScript sources; --check is used in CI.
 
-Expand these lists when migrating another legacy module. Vendor files are excluded.
+Python: ruff format plus ruff lint (pyflakes rules, see pyproject.toml) on the paths below.
+JavaScript: jsbeautifier on the listed files. Expand JAVASCRIPT when migrating another legacy file.
+Vendor files are excluded.
 """
 
 import subprocess
@@ -10,41 +12,11 @@ from pathlib import Path
 import jsbeautifier
 
 ROOT = Path(__file__).resolve().parents[1]
+# All application and script code is formatted. Tests are not yet: many keep long inline
+# browser scripts, and pytest fixtures imported by name look like unused imports to linters.
 PYTHON = [
-    "app/main.py",
-    "app/leisure.py",
-    "app/media.py",
-    "app/public_place_photos.py",
-    "app/blog_photos.py",
-    "app/photo_relevance.py",
-    "app/plan_changes.py",
-    "app/plan_rules.py",
-    "app/recommendation_service.py",
-    "app/planning_outcomes.py",
-    "app/operating_evidence.py",
-    "app/operating_import.py",
-    "app/request_usage.py",
-    "app/feedback_preferences.py",
-    "app/execution.py",
-    "app/plan_jobs.py",
-    "app/database.py",
-    "app/store.py",
-    "app/user_feedback.py",
-    "app/search_robots.py",
-    "app/parking.py",
-    "app/public_parking.py",
-    "app/public_places.py",
-    "app/seoul_parking_live.py",
-    "app/good_price.py",
-    "app/review_facts.py",
-    "app/delay_check.py",
-    "app/delay_recovery.py",
-    "app/migrations",
-    "scripts/operations_report.py",
-    "scripts/operations_check.py",
-    "scripts/rehearse_operations.py",
-    "scripts/import_operating_data.py",
-    "scripts/format_sources.py",
+    "app",
+    "scripts",
     "tests/test_architecture.py",
 ]
 JAVASCRIPT = [
@@ -77,6 +49,12 @@ def main():
         check=False,
     )
     failed = result.returncode != 0
+    lint = subprocess.run(
+        [sys.executable, "-m", "ruff", "check", *([] if check else ["--fix"]), *PYTHON, "tests"],
+        cwd=ROOT,
+        check=False,
+    )
+    failed = failed or lint.returncode != 0
     options = jsbeautifier.default_options()
     options.indent_size = 2
     for name in JAVASCRIPT:

@@ -92,7 +92,7 @@ def test_meal_menu_preview_apply_and_undo_in_browser(audit_page,monkeypatch):
     with TestClient(app) as client:
         plan=owned(client);food=food_fixture(monkeypatch,plan)
         owner=client.cookies['dm_session']
-    import app.main as main_module
+    import app.api_places as main_module
     from app import menus
     old_get=main_module.get_place
     monkeypatch.setattr(main_module,'get_place',lambda pid,mode:food if pid==food['id'] else old_get(pid,mode))

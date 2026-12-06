@@ -23,10 +23,10 @@ NAVER_STUB_WITH_PROJECTION = NAVER_STUB.replace(STUB_MAP, """Map:function(){this
 
 
 def stop_markers(page):
-    return page.evaluate(f"""()=>window.__naverMarkers.filter(m=>!m.removed&&m.options.icon.content.includes('route-stop-marker')).map(m=>({{
+    return page.evaluate("""()=>window.__naverMarkers.filter(m=>!m.removed&&m.options.icon.content.includes('route-stop-marker')).map(m=>({
       html:m.options.icon.content,title:m.options.title,anchor:[m.options.icon.anchor.x,m.options.icon.anchor.y],
       at:[m.options.position.lat(),m.options.position.lng()],
-      clicks:window.__naverListeners.filter(l=>l.target===m&&l.name==='click'&&!l.removed).length}}))""")
+      clicks:window.__naverListeners.filter(l=>l.target===m&&l.name==='click'&&!l.removed).length}))""")
 
 
 def zoom_to(page, offsets):

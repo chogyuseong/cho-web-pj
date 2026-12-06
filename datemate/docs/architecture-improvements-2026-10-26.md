@@ -5,7 +5,7 @@
 > - "외부 Cloud 배포는 수행하지 않았다"는 그때 이야기입니다. 2026-11-12에 Cloudflare(Worker + Containers)와 Neon PostgreSQL로 운영 배포했습니다.
 > - 조건 입력 화면은 지금 `static/simple-form.js`가 맡습니다(2026-11-13 변경).
 >
-> 지금 상태는 [README](../../README.md), [실행·설정 안내](../README.md), [배포-이어가기.txt](../../배포-이어가기.txt)를 보세요.
+> 지금 상태는 [README](../../README.md), [실행·설정 안내](../README.md), [배포-이어가기.txt](../../docs/handoff/배포-이어가기.txt)를 보세요.
 
 ## 적용 내용
 

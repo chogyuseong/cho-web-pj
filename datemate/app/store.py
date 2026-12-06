@@ -8,7 +8,6 @@ from .config import RUNTIME
 from .database import postgres_enabled
 
 # Compatibility export; schema history lives in immutable migration files.
-from .migrations.v0001_baseline import SCHEMA
 
 
 class ClosingConnection(sqlite3.Connection):

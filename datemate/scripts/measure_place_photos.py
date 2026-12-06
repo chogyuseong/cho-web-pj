@@ -24,7 +24,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 os.environ["DATEMATE_RUNTIME"] = tempfile.mkdtemp(prefix="datemate-photo-measure-")
 os.environ["DATABASE_URL"] = ""
-for _name in ("GMS_KEY", "NAVER_MAPS_KEY_ID", "NAVER_MAPS_KEY", "NAVER_SEARCH_CLIENT_ID", "NAVER_SEARCH_CLIENT_SECRET"):
+for _name in (
+    "GMS_KEY",
+    "NAVER_MAPS_KEY_ID",
+    "NAVER_MAPS_KEY",
+    "NAVER_SEARCH_CLIENT_ID",
+    "NAVER_SEARCH_CLIENT_SECRET",
+):
     os.environ[_name] = ""
 os.environ["EMBEDDING_MODE"] = "demo"
 os.environ.setdefault("DATEMATE_PROVIDER_CALLS_PER_HOUR", "5000")
@@ -97,7 +103,9 @@ def images(content_id):
 
 def measure_listed(area, region, lat, lon, per_area):
     near = public_places.tour_near(lat, lon, RADIUS_KM)
-    places = [p for p in (public_places.tour_place(row, region) for row in near["rows"]) if p][:per_area]
+    places = [p for p in (public_places.tour_place(row, region) for row in near["rows"]) if p][
+        :per_area
+    ]
     rows = []
     for place in places:
         before = bool(place.get("tour_photo"))
@@ -105,8 +113,18 @@ def measure_listed(area, region, lat, lon, per_area):
         if not before:
             extra, status = images(place["tour_content_id"])
             after = extra > 0
-        rows.append(dict(area=area, kind="public", name=place["name"], category=place["category"], before=before, after=after,
-                         how=status, extra_photos=extra))
+        rows.append(
+            dict(
+                area=area,
+                kind="public",
+                name=place["name"],
+                category=place["category"],
+                before=before,
+                after=after,
+                how=status,
+                extra_photos=extra,
+            )
+        )
     return near.get("status"), rows
 
 
@@ -114,12 +132,26 @@ def measure_catalog(area, region, lat, lon, limit):
     from app.catalog import places as catalog_places
 
     center = dict(lat=lat, lon=lon)
-    found = [p for p in catalog_places("real") if not p.get("demo") and p.get("lat") is not None and distance(center, p) <= RADIUS_KM * 2]
+    found = [
+        p
+        for p in catalog_places("real")
+        if not p.get("demo") and p.get("lat") is not None and distance(center, p) <= RADIUS_KM * 2
+    ]
     found.sort(key=lambda p: distance(center, p))
     rows = []
     for place in found[:limit]:
         if registered(place):
-            rows.append(dict(area=area, kind="catalog", name=place["name"], category=place.get("category"), before=True, after=True, how="registered"))
+            rows.append(
+                dict(
+                    area=area,
+                    kind="catalog",
+                    name=place["name"],
+                    category=place.get("category"),
+                    before=True,
+                    after=True,
+                    how="registered",
+                )
+            )
             continue
         with httpx.Client(timeout=8) as client:
             listing = tour_places._search_rows(place, client, tour_places._base(tour_places._key()))
@@ -131,22 +163,42 @@ def measure_catalog(area, region, lat, lon, limit):
             if not after and str(new.get("contentid") or "").isdigit():
                 extra, status = images(new["contentid"])
                 after, how = extra > 0, how + "+" + status
-        rows.append(dict(area=area, kind="catalog", name=place["name"], category=place.get("category"), before=before, after=after, how=how,
-                         keyword=tour_places.search_keyword(place), listed=len(listing), linked=new and new.get("title"),
-                         linked_before=old and old.get("title")))
+        rows.append(
+            dict(
+                area=area,
+                kind="catalog",
+                name=place["name"],
+                category=place.get("category"),
+                before=before,
+                after=after,
+                how=how,
+                keyword=tour_places.search_keyword(place),
+                listed=len(listing),
+                linked=new and new.get("title"),
+                linked_before=old and old.get("title"),
+            )
+        )
     return rows
 
 
 def share(rows):
-    return dict(places=len(rows), no_photo_before=sum(not r["before"] for r in rows), no_photo_after=sum(not r["after"] for r in rows),
-                before_pct=round(100 * sum(not r["before"] for r in rows) / len(rows)) if rows else None,
-                after_pct=round(100 * sum(not r["after"] for r in rows) / len(rows)) if rows else None)
+    return dict(
+        places=len(rows),
+        no_photo_before=sum(not r["before"] for r in rows),
+        no_photo_after=sum(not r["after"] for r in rows),
+        before_pct=round(100 * sum(not r["before"] for r in rows) / len(rows)) if rows else None,
+        after_pct=round(100 * sum(not r["after"] for r in rows) / len(rows)) if rows else None,
+    )
 
 
 def main():
     args = sys.argv[1:]
     option = lambda name, default: int(args[args.index(name) + 1]) if name in args else default
-    per_area, catalog_limit, limit = option("--per-area", 20), option("--catalog", 8), option("--max-calls", 90)
+    per_area, catalog_limit, limit = (
+        option("--per-area", 20),
+        option("--catalog", 8),
+        option("--max-calls", 90),
+    )
     if not tour_places._key():
         sys.exit("TOUR_API_KEY 가 없습니다(DATEMATE_ENV_FILE).")
     store.init()
@@ -175,22 +227,49 @@ def main():
     catalog = [r for r in rows if r["kind"] == "catalog"]
     lookups = [r for r in catalog if r["how"] != "registered"]
     summary = dict(
-        all=share(rows), public=share(public), catalog=share(catalog),
-        by_area={area: dict(all=share([r for r in rows if r["area"] == area]), public=share([r for r in public if r["area"] == area]),
-                            catalog=share([r for r in catalog if r["area"] == area])) for area, *_ in AREAS},
-        tour_calls=first_calls, tour_calls_total=sum(first_calls.values()),
+        all=share(rows),
+        public=share(public),
+        catalog=share(catalog),
+        by_area={
+            area: dict(
+                all=share([r for r in rows if r["area"] == area]),
+                public=share([r for r in public if r["area"] == area]),
+                catalog=share([r for r in catalog if r["area"] == area]),
+            )
+            for area, *_ in AREAS
+        },
+        tour_calls=first_calls,
+        tour_calls_total=sum(first_calls.values()),
         # 장소 카드가 열릴 때 늘어나는 호출 = detailImage2(대표 사진이 없는 연결 항목마다 1건, 7일 공용 캐시).
-        extra_calls=first_calls.get("detailImage2", 0), extra_calls_per_place=round(first_calls.get("detailImage2", 0) / len(rows), 2) if rows else None,
-        name_searches=first_calls.get("searchKeyword2", 0), name_search_places=len(lookups),
-        repeat_calls=repeat_calls, image_cache_hits=public_places.STATS.get("tour_image_cache", 0),
-        stats={k: v for k, v in public_places.STATS.items() if k.startswith("tour")}, stopped_at_limit=stopped, notes=notes,
+        extra_calls=first_calls.get("detailImage2", 0),
+        extra_calls_per_place=round(first_calls.get("detailImage2", 0) / len(rows), 2)
+        if rows
+        else None,
+        name_searches=first_calls.get("searchKeyword2", 0),
+        name_search_places=len(lookups),
+        repeat_calls=repeat_calls,
+        image_cache_hits=public_places.STATS.get("tour_image_cache", 0),
+        stats={k: v for k, v in public_places.STATS.items() if k.startswith("tour")},
+        stopped_at_limit=stopped,
+        notes=notes,
     )
     for row in rows:
-        mark = "→ 사진 생김" if row["after"] and not row["before"] else ("사진 있음" if row["after"] else "사진 없음")
-        print(f"[{row['area']}] {row['kind']:7} {row['name']} · {mark} · {row['how']}" + (f" · 연결 {row.get('linked')}" if row.get("linked") else ""), flush=True)
+        mark = (
+            "→ 사진 생김"
+            if row["after"] and not row["before"]
+            else ("사진 있음" if row["after"] else "사진 없음")
+        )
+        print(
+            f"[{row['area']}] {row['kind']:7} {row['name']} · {mark} · {row['how']}"
+            + (f" · 연결 {row.get('linked')}" if row.get("linked") else ""),
+            flush=True,
+        )
     print(json.dumps(summary, ensure_ascii=False, indent=1))
     if "--json" in args:
-        Path(args[args.index("--json") + 1]).write_text(json.dumps(dict(summary=summary, rows=rows), ensure_ascii=False, indent=1), encoding="utf-8")
+        Path(args[args.index("--json") + 1]).write_text(
+            json.dumps(dict(summary=summary, rows=rows), ensure_ascii=False, indent=1),
+            encoding="utf-8",
+        )
 
 
 if __name__ == "__main__":

@@ -168,8 +168,8 @@ def test_ipv6_is_grouped_by_64_and_ipv4_is_per_address():
 
 
 def geocode_stub(monkeypatch):
-    import app.main as main
-    monkeypatch.setattr(main, 'search_address', lambda query: dict(status='ok', results=[], message=''))
+    import app.api_places as api_places
+    monkeypatch.setattr(api_places, 'search_address', lambda query: dict(status='ok', results=[], message=''))
 
 
 @pytest.mark.usefixtures('same_rate_window')
@@ -275,8 +275,8 @@ def test_place_blogs_are_cached_and_failures_are_not(monkeypatch):
 
 @pytest.mark.usefixtures('same_rate_window')
 def test_media_refresh_is_limited_per_owner_and_ip(monkeypatch):
-    import app.main as main
-    monkeypatch.setattr(main, 'media_info', lambda p, **kw: dict(status='not_found', photos=[]))
+    import app.api_places as api_places
+    monkeypatch.setattr(api_places, 'media_info', lambda p, **kw: dict(status='not_found', photos=[]))
     pid = places('demo')[0]['id']
     url = f'/api/places/{pid}/media?mode=demo&refresh=true'
     with TestClient(app, client=(unique_ip(), 1)) as client:

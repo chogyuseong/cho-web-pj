@@ -187,7 +187,10 @@ def cache_many(entries):
         return
     try:
         store.cache_many(
-            [(personal_key(owner, key), {"owner": owner, "v": value}, _ttl(ttl)) for key, value, ttl in entries]
+            [
+                (personal_key(owner, key), {"owner": owner, "v": value}, _ttl(ttl))
+                for key, value, ttl in entries
+            ]
         )
     except Exception:
         # 폐기된 세션(내 데이터 삭제 직후)의 늦은 쓰기는 트리거가 거절한다. 요청 안 메모는 그대로 쓴다.
@@ -252,12 +255,14 @@ def new_query(purpose, owner=None, fingerprint=None):
 
 def cleanup_shared(db=None):
     """예전 사용자 공용 캐시에 남은 네이버 검색 결과·파생물 행을 지운다(마이그레이션 v0005, 유지보수)."""
+
     def run(connection):
         # answer:* 는 이제 네이버 필드를 뺀 근거로 만든 사용자별 답변이라 매번 지우지 않는다(예전 행은 마이그레이션 v0005 가 지움).
         # 한 문장으로 지운다(cache 표를 한 번만 훑음).
         prefixes = [p + "%" for p in SHARED_PREFIXES if p != "answer:"]
         cursor = connection.execute(
-            "DELETE FROM cache WHERE " + " OR ".join("key LIKE ?" for _ in prefixes), tuple(prefixes)
+            "DELETE FROM cache WHERE " + " OR ".join("key LIKE ?" for _ in prefixes),
+            tuple(prefixes),
         )
         return max(0, getattr(cursor, "rowcount", 0) or 0)
 

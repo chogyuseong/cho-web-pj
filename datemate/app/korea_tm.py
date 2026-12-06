@@ -91,7 +91,9 @@ def to_wgs84(x, y):
         x, y = float(x), float(y)
     except (TypeError, ValueError):
         return None
-    if not (math.isfinite(x) and math.isfinite(y)) or not (-200000 <= x <= 700000 and -200000 <= y <= 800000):
+    if not (math.isfinite(x) and math.isfinite(y)) or not (
+        -200000 <= x <= 700000 and -200000 <= y <= 800000
+    ):
         return None
     lat, lon = _bessel_to_wgs84(*_tm_to_bessel(x, y))
     return (lat, lon) if 32 <= lat <= 39.5 and 124 <= lon <= 132 else None

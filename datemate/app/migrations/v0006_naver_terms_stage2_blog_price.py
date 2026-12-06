@@ -6,7 +6,7 @@
   · blog_score·recommendation_method, 이유 문장 머리말 '네이버 코스 검색 n위 글에 등장 · ', 장소별 blog_match·price_sources.
   · 블로그 요약에서 읽은 금액(web_reference, 블로그에서 온 naver_menu, price_evidence): 금액을 지워 '확인 필요'로 돌리고 합계를 다시 낸다.
     운영자가 확인한 제공 메뉴로 넣은 식당 가격은 금액을 남기고 종류 이름만 operator_menu 로 바꾼다.
-조건 확인(condition_checks)은 코스를 열 때마다 다시 계산하므로(app/main.plan_row) 여기서 고치지 않는다.
+조건 확인(condition_checks)은 코스를 열 때마다 다시 계산하므로(app/api_common.plan_row) 여기서 고치지 않는다.
 
 마이그레이션은 바뀌면 안 되므로 정리 규칙을 app/naver_terms.py 에서 가져오지 않고 여기에 고정한다.
 되돌리기: 이 정리는 되돌릴 수 없다(지운 값은 약관상 다시 만들 수 없다). 코드를 되돌려도 예전 화면은 정리된 코스를 그대로 연다

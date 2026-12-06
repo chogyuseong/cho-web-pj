@@ -265,7 +265,7 @@ def main():
         )
         with (
             TestClient(app) as client,
-            patch("app.main.ask", return_value=fallback),
+            patch("app.api_community.ask", return_value=fallback),
             output.open("w", encoding="utf-8") as stream,
         ):
             plan = client.post(

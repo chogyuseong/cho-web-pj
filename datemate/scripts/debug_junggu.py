@@ -2,7 +2,7 @@ import sys, traceback, json
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from app.main import create
+from app.api_plans import create
 from app.models import Conditions
 from app import store
 from types import SimpleNamespace

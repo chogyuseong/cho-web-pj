@@ -11,7 +11,14 @@ main 브랜치 보호(2026-12-06부터): main 에 직접 push 할 수 없습니�
   (container·python-audit·security·test (sqlite)·test (postgres)) 성공 → 병합입니다. 브랜치가 main 최신이어야 병합됩니다.
   아래 기록의 'git push origin main' 은 그 전 방식입니다.
 
-브랜치 feat/remove-popups(2026-12-06, Mac — 팝업스토어 기능 삭제, 배포 전):
+브랜치 fix/user-feedback-1124(2026-12-06, Mac — 운영 피드백 4건 반영, 배포 전. PR #2 위):
+  · 귀가지 칸: 「귀가 시간 · 교통비 포함」을 켰을 때만 보임(home.css :has), 칸을 누르거나 Enter 면 고르는 창(location-picker.js).
+  · '주말 떠나기 좋은 동네' 카드 다섯 중 바다가 셋 → 강릉을 '커피거리와 솔숲 산책'(바로 시작 칩 '강릉 커피거리 드라이브'), 성수 '팝업' → '소품샵'.
+  · 390px 미만 폰: 첫 화면 제목 clamp(28px, 8.6vw, 38px), 칩 안쪽 여백 줄임, 360px 이하 아래 메뉴 글자 한 줄. html text-size-adjust 100%(iOS 가로 확대 막기).
+  · 음식점 사진(11/19 피드백): 운영 확인 결과 사진 정상(관광공사), 사진 없는 곳은 네이버 지도 링크 — 고칠 것 없음. 남은 피드백(활동 테마 추가·색감)은 따로 계획.
+  · 테스트 tests/test_user_feedback_1124_ui.py.
+
+브랜치 feat/remove-popups(2026-12-06, Mac — 팝업스토어 기능 삭제, PR #2 로 main 병합 45640c2, 배포 전):
   · 까닭(사용자 결정): 네이버 블로그 검색 결과는 특약상 받은 그대로 보여 줘야 해서 기간 지난 글·관계없는 글을 거를 수 없고, 그래서 늘 어수선해 보임.
   · 지운 것: app/popup_api.py·popup_hubs.py·popup_hub_media.py(/api/popups, 거점 사진 API), static/popups.js·popups.css, 팝업 테스트 5개,
     지도 위 팝업 표시 층(maps.js), 결과 머리 '팝업스토어 보기' 단추, 축제 구역 '전체/축제·행사/팝업스토어' 탭, /api/status 의 popups_enabled,

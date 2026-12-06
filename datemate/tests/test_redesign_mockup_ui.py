@@ -68,7 +68,7 @@ def test_mode_switch_changes_color_copy_chips_and_tab_and_is_remembered(audit_pa
     assert page.evaluate(accent).upper() == '#1D4ED8'
     assert page.locator('.hero-copy h1').inner_text().replace('\n', ' ') == '어디로 떠날까요?'
     chips = page.locator('#hero-quick button')
-    assert chips.all_inner_texts() == ['강릉 바다 드라이브', '부산 광안리 밤바다', '경주 황리단길 한옥 산책', '제주 애월 오션뷰']
+    assert chips.all_inner_texts() == ['강릉 커피거리 드라이브', '부산 광안리 밤바다', '경주 황리단길 한옥 산책', '제주 애월 오션뷰']
     assert page.get_by_role('tab', name='주말 떠나기 좋은 동네').get_attribute('aria-selected') == 'true'
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     # 다시 열어도 여행(이 브라우저에 기억).

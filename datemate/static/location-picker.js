@@ -8,8 +8,13 @@ function mountLocationFields(){
     const label=node('label',title),selectedInput=node('input');
     selectedInput.name=kind+'_name';selectedInput.readOnly=true;
     selectedInput.value=locationState[kind]?.name||'';
-    selectedInput.placeholder='주소 검색 또는 지도에서 선택하세요';
+    selectedInput.placeholder=kind==='home'?'아직 고르지 않았어요 · 눌러서 주소 검색이나 지도로 고르기':'주소 검색 또는 지도에서 선택하세요';
     label.append(selectedInput);
+    // 귀가지 칸은 직접 쓰는 칸이 아니다(읽기 전용). 칸처럼 보여 눌러 보는 사람이 많아, 누르거나 Enter 를 치면 고르는 창을 연다(2026-11-24 사용자 피드백).
+    if(kind==='home'){
+      selectedInput.addEventListener('click',()=>openLocationPicker(kind));
+      selectedInput.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();openLocationPicker(kind);}});
+    }
     // 데이트할 지역은 조건 화면이 이 칸을 바로 검색하는 칸으로 바꾸고(simple-form.js), 이 버튼은 지도에서 고를 때 쓴다.
     host.append(label,button(kind==='origin'?'지도에서 고르기':'주소 검색 · 지도에서 선택',()=>openLocationPicker(kind),'secondary full'));
   }

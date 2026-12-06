@@ -99,7 +99,7 @@ flowchart LR
   - Worker 단위 테스트
   - 코드 포맷과 린트(ruff) 검사
   - 의존성 취약점 검사(`pip-audit`, `npm audit`)
-- **테스트:** pytest 테스트 1,759개와 Worker 테스트 27개. API 단위 테스트부터 Playwright로 실제 브라우저를 띄우는 화면 테스트까지 포함합니다.
+- **테스트:** pytest 테스트 1,720개와 Worker 테스트 27개. API 단위 테스트부터 Playwright로 실제 브라우저를 띄우는 화면 테스트까지 포함합니다.
 - **운영 QA:** 배포된 서비스를 기준으로 QA 보고서를 쓰고 심각도별로 고쳤습니다([11-25 보고서](datemate/docs/QA_REPORT-2026-11-25.ko.md), [11-27 보고서](datemate/docs/QA_REPORT-2026-11-27.ko.md)).
 - **알려진 한계:** 이동 시간과 비용에는 추정이 섞여 있고, 영업시간·휴무·실시간 가격은 보장하지 않습니다. 아이폰 실기기 전체 검증은 끝내지 못했습니다. 자세한 내용은 [한계](datemate/docs/limitations.md)에 있습니다.
 

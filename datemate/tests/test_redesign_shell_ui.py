@@ -69,7 +69,7 @@ def test_hero_quick_start_fills_theme_and_area(audit_page, width):
     page.set_viewport_size({'width': width, 'height': 900})
     ready(page)
     chips = page.get_by_role('group', name='바로 시작하기').get_by_role('button')
-    assert chips.all_inner_texts() == ['비 오는 날 성수 실내', '퇴근 후 한남 3시간', '강릉 바다 드라이브', '어색함 없는 서촌 소개팅']
+    assert chips.all_inner_texts() == ['비 오는 날 성수 실내', '퇴근 후 한남 3시간', '강릉 커피거리 드라이브', '어색함 없는 서촌 소개팅']
     assert all(chip.bounding_box()['height'] >= 44 for chip in chips.all())
     # 첫 화면의 시작 시각은 지금 시각에 따라 11:00·13:00·17:00 중 하나다(simple-form.js startPassed — 브라우저 시계, CI 는 UTC).
     # 그래서 되돌릴 값은 적어 두지 않고 칩을 누르기 전 값을 쓴다.
@@ -90,7 +90,7 @@ def test_hero_quick_start_fills_theme_and_area(audit_page, width):
 def test_hero_quick_start_area_only_uses_the_area_card(audit_page):
     page, _, _ = audit_page
     ready(page)
-    page.get_by_role('button', name='강릉 바다 드라이브', exact=True).click()
+    page.get_by_role('button', name='강릉 커피거리 드라이브', exact=True).click()
     assert page.evaluate('[locationState.origin.name, form.elements.transport.value]') == ['강원 강릉 안목해변 지역 중심', 'car']
 
 

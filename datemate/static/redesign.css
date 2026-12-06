@@ -959,3 +959,17 @@ html body #quick-search-input, html body #quick-search-input:focus { border:0; b
   @keyframes sheet-in { from { transform:translateY(48px); opacity:.4; } to { transform:none; opacity:1; } }
 }
 @media(prefers-reduced-motion:reduce) { #dialog.place-drawer[open] { animation:none; } }
+
+/* 작은 휴대폰(2026-11-24 사용자 피드백 '아이폰 SE 기준 글자가 너무 커요'). 900px 이하 첫 화면 제목 38px 은 320~375px 폭에서 줄의 대부분을 차지하고,
+   바로 시작 칩이 한 줄에 하나씩 쌓이며, 아래 메뉴 '장소 둘러보기'가 두 줄로 넘어갔다. 389px 이하에서는 제목을 폭에 맞춰(375px ≈ 32px, 320px 28px)
+   줄이고 칩 안쪽 여백을 줄여 두 개씩 놓이게, 360px 이하에서는 메뉴 글자를 한 줄로 둔다. 390px 이상의 모양은 그대로. */
+@media(max-width:389px) {
+  main .romance-hero h1 { font-size:clamp(28px,8.6vw,38px); letter-spacing:-1px; }
+  .romance-hero .hero-quick { gap:8px; }
+  .romance-hero .hero-quick button { padding:8px 11px; font-size:13.5px; }
+}
+@media(max-width:360px) {
+  :is(button,a):has(>.nav-icon)>span { font-size:12px; white-space:nowrap; letter-spacing:-.4px; }
+}
+/* iOS Safari 는 가로 화면에서 글자를 스스로 키운다(-webkit-text-size-adjust 기본 auto). 화면 폭에 맞춘 크기를 그대로 쓰게 한다. */
+html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }

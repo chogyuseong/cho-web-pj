@@ -77,14 +77,14 @@ function seasonBadge(month){return `${month}월 ${SEASON_THEMES[seasonFor(month)
 const HERO_QUICK_STARTS=[
   {label:'비 오는 날 성수 실내',icon:'rain',situation:'indoor',area:{region:'서울',name:'서울 성수역 지역 중심',lat:37.5446,lon:127.0559,label:'서울 성수'}},
   {label:'퇴근 후 한남 3시간',icon:'moon',situation:'after-work',area:{region:'서울',name:'서울 한남 한강진역 지역 중심',lat:37.5396,lon:127.0017,label:'서울 한남'}},
-  {label:'강릉 바다 드라이브',icon:'waves',preset:'강릉 안목해변'},
+  {label:'강릉 커피거리 드라이브',icon:'waves',preset:'강릉 안목해변'},
   {label:'어색함 없는 서촌 소개팅',icon:'heart',situation:'first-date',area:{region:'서울',name:'서울 서촌 경복궁역 지역 중심',lat:37.5757,lon:126.9735,label:'서울 서촌'}}
 ];
 // 계절 나누기(가이드 §2.3·시안 '11월 겨울 시즌'): 3~5월 봄, 6~8월 여름, 9~10월 가을, 11~2월 겨울. 11월을 겨울로 두는 까닭: 연말 야경·실내 수요가 시작된다.
 // 여행 모드(header-mode.js 데이트/여행 스위치)의 바로 시작 칩: 모두 '주말 떠나기 좋은 동네' 카드(index.html data-preset)를 그대로 고른다.
 // 동네 카드를 더하거나 이름을 바꾸면 preset 값도 같이 고친다.
 const HERO_QUICK_STARTS_TRAVEL=[
-  {label:'강릉 바다 드라이브',icon:'waves',preset:'강릉 안목해변'},
+  {label:'강릉 커피거리 드라이브',icon:'waves',preset:'강릉 안목해변'},
   {label:'부산 광안리 밤바다',icon:'moon',preset:'부산 해운대'},
   {label:'경주 황리단길 한옥 산책',icon:'pin',preset:'경주 황리단길'},
   {label:'제주 애월 오션뷰',icon:'waves',preset:'제주 애월'}

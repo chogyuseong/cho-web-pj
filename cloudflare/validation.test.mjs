@@ -90,15 +90,16 @@ test("optional container env skips missing values and carries the feedback setti
   }
 });
 
-test("optional container env carries the popup switch and its limits", () => {
+test("the removed popup feature's switch and limits are no longer passed to the container", () => {
+  // 팝업스토어 기능은 2026-12-06 삭제했다. 예전 Worker 변수가 남아 있어도 컨테이너로 넘기지 않는다.
   const env = optionalContainerEnv({
     DATEMATE_POPUPS_ENABLED: 0, DATEMATE_IP_POPUP_SEARCHES_PER_MINUTE: 3,
-    DATEMATE_IP_POPUP_SEARCHES_PER_HOUR: undefined,
+    DATEMATE_IP_POPUP_SEARCHES_PER_HOUR: 10,
   });
-  assert.deepEqual(env, { DATEMATE_POPUPS_ENABLED: "0", DATEMATE_IP_POPUP_SEARCHES_PER_MINUTE: "3" });
+  assert.deepEqual(env, {});
   assert.equal(internalProbePath("/api/popups"), false);
   assert.equal(staticAssetPath("/api/popups"), false);
-  assert.equal(staticAssetPath("/static/popups.js"), true);
+  assert.equal(staticAssetPath("/static/festivals.js"), true);
 });
 
 test("feedback paths are neither blocked as probes nor counted as static files", () => {

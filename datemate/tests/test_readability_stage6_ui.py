@@ -2,13 +2,13 @@
 
 1) 코스 지도(네이버 지도·Leaflet 대체 지도)의 장소 번호 표시(1..N)를 누르면 #plan-detail 의 같은 순번 장소 카드로 스크롤하고
    카드 제목(h4)에 포커스가 간다. 출발·귀가 표시는 동작이 없고, 식당·축제 표시의 정보창은 그대로다.
-   네이버 지도는 가짜 SDK(test_popup_map_ui.NAVER_STUB)라 maps.js 가 등록한 click 처리를 직접 부른다.
+   네이버 지도는 가짜 SDK(map_stubs.NAVER_STUB)라 maps.js 가 등록한 click 처리를 직접 부른다.
 2) 결과 화면 장소 사진(placePhotoPanel eager)은 사진 목록만 바로 받고, 사진 바이트는 카드가 화면 근처에 올 때 받는다.
    인쇄 직전(beforeprint)에는 남은 사진을 시작하고, 아직 못 받은 사진 칸은 인쇄에서 뺀다."""
 import pytest
 
 from test_functional_audit import audit_page, generate, wait_for_selected_detail  # noqa: F401
-from test_popup_map_ui import LEAFLET_CAPTURE, NAVER_STUB
+from map_stubs import LEAFLET_CAPTURE, NAVER_STUB
 from test_results_extras_ui import wide_png
 
 

@@ -79,7 +79,7 @@ function renderPlanMapCard(){
   // 선 모양·확대 안내는 지도 바로 아래 범례 자리에 둔다. 「코스 지도에서 보기」 안내 줄(mapFocusNote)은 지도 바로 위.
   // 데스크톱 오른쪽 패널에만 '실시간 예산 · 도보 피로도'·공유 카드(plan-results.js planRailSummary). 2026-11-25 상세 결과 시안대로 지도 바로 아래에 둔다.
   // 지도 묶음(.plan-map) 안에서 지도 그림 바로 다음 칸으로 넣는다(drawPlanMap 의 afterCanvas) — 예전에는 묶음 뒤에 붙여서, 실제 네이버 지도에서는
-  // 지도 아래 설명 세 줄(점선·축제·팝업 표시) 뒤로 밀려 1440×900 첫 화면에 카드 윗부분만 보였다(2026-11-25 운영 캡처).
+  // 지도 아래 설명 세 줄(점선·축제 표시 등) 뒤로 밀려 1440×900 첫 화면에 카드 윗부분만 보였다(2026-11-25 운영 캡처).
   // 휴대폰은 같은 값이 위 핵심 수치(.results-kpis)·아래 공유 구역에 있어 넣지 않는다.
   const summary=!mobile&&typeof planRailSummary==='function'?planRailSummary(selected):null;
   card.append(mapFocusNote(),drawPlanMap(selected,summary));
@@ -147,8 +147,6 @@ function mapLegend(plan){
   if(styles.has('long'))parts.push('긴 점선은 '+[...styles.get('long')].join('·'));
   const dashed=styles.has('short')||styles.has('long');
   const legend=node('p','선 모양: '+parts.join(' · ')+(dashed?'. 점선은 직선 연결이며 실제 경로가 아니에요.':'.'),'hint map-legend');
-  // 팝업 표시 설명은 지도에 팝업 표시가 있을 때만 보인다(popupMapNote 가 켜고 끈다).
-  if(typeof PopupCourse!=='undefined'){const popups=node('span',' 네모 ‘팝업’은 팝업이 자주 열리는 곳이에요(데이트메이트가 정해 둔 목록 · 코스·이동선에 넣지 않음 · 지금 열리는지는 알 수 없어요). 점선 네모 ‘팝업 일대’는 동네 기준 장소라 위치가 대략이에요.','map-legend-popups');popups.hidden=!popupMapItems().length;legend.append(popups);}
   return legend;
 }
 
@@ -180,92 +178,6 @@ function festivalMapNote(note,items,plan){
   const others=items.length-(added?1:0);
   note.textContent=!items.length?'':added?`노란 ‘축제’ 표시: 진한 표시가 이 코스에 넣은 축제(‘${added.title}’)예요${others?` · 나머지 ${others}곳은 방문일 축제예요(코스에는 포함되지 않아요)`:''}`:
     `노란 ‘축제’ 표시: 방문일 축제 ${items.length}곳 (코스에는 포함되지 않아요)${chosen?' · 진한 표시가 고른 축제예요':''}`;
-}
-
-/* 팝업 거점(우리 거점 사전, app/popup_hubs.py)은 축제와 별도의 표시 층이다. 검색된 글과는 무관하다(2026-11-20 부터 글에서 거점을 읽지 않음).
-   데이터는 코스 결과 팝업 구역의 거점 목록(PopupCourse.mapItems, {hub, meters})과 같은 배열이고, 거점마다 표시 하나와 지도 아래 단추 하나.
-   코스 역(원)·축제(노란 알약)와 다른 네모 모양이며, 동네 거점은 점선 네모 + ‘일대’ 글자로 건물과 구분한다.
-   이동선에 잇지 않고 지도 범위 계산에도 넣지 않는다(중심·확대를 바꾸지 않음). */
-function popupMapItems(){return typeof PopupCourse==='undefined'?[]:PopupCourse.mapItems;}
-// 네이버 마커 HTML 은 고정 문자열만 쓴다. 거점 이름은 title 과 지도 아래 단추·정보 칸의 텍스트 노드로만 전달한다.
-const POPUP_MARKER_HTML={building:'<span class="route-marker popup-marker">팝업</span>',area:'<span class="route-marker popup-marker popup-marker-area">팝업 일대</span>'};
-function popupMarkerNode(group){const area=group.hub.kind==='area';return node('span',area?'팝업 일대':'팝업','route-marker popup-marker'+(area?' popup-marker-area':''));}
-function popupMapTitle(group){return '팝업이 자주 열리는 곳 · '+PopupCourse.label(group.hub);}
-function popupMapInfo(group){
-  const hub=group.hub,box=node('div',undefined,'popup-map-info');
-  box.append(node('strong',PopupCourse.label(hub)),node('p',PopupCourse.levelText(hub)));
-  if(group.meters!==null&&group.meters!==undefined)box.append(node('p',PopupCourse.distanceText(group.meters,hub)));
-  box.append(node('p','팝업이 자주 열리는 곳으로 데이트메이트가 정해 둔 장소예요. 코스에 포함되지 않았고, 지금 팝업이 열리는지는 알 수 없어요.','hint'));
-  // 주변 코스 버튼은 코스 결과 팝업 구역의 거점 목록에 있다. 구역이 지도 아래(모바일)일 수도 왼쪽(데스크톱 2단)일 수도 있어
-  // 위치를 말하지 않고, 그 거점으로 바로 가는 단추를 둔다(접혀 있으면 펼침, popups.js 의 PopupCourse.revealHub).
-  if(PopupCourse.canReveal(hub.hub_id))box.append(button(`${hub.kind==='area'?'이 일대':'이 장소'} 주변 코스 버튼으로 가기`,()=>PopupCourse.revealHub(hub.hub_id),'secondary popup-map-goto'));
-  return box;
-}
-/* 지도 아래의 팝업 장소 단추 목록과 정보 칸. 지도 위 팝업 표시는 코스 표시 아래 층이라 출발지와 같은 자리면 대부분 가려지고(확대 단계마다 달라짐),
-   지도 폭(약 250~320px) 안의 정보창은 확대·축소 단추를 비키면 본문이 90~160px 로 좁아진다. 그래서 거점마다 44px 이상의 단추를 지도 아래에 두고,
-   단추나 지도 표시를 누르면 지도 아래 칸(지도 폭 그대로, 안쪽 스크롤 없음)에 같은 내용(popupMapInfo)을 연다. 한 번에 거점 하나만 연다.
-   단추는 aria-expanded·aria-controls 로 열림을 알린다. 지도 표시를 누르면 칸이 화면에 보이게만 스크롤하고 포커스는 옮기지 않는다.
-   장소 이름은 텍스트 노드로만 넣는다.
-   거점이 많으면 처음에는 앞의 POPUP_HUBS_FIRST 곳만 보이고(순서는 그대로) 「장소 n곳 더 보기」(aria-expanded)로 펼치고 「장소 목록 접기」로 다시 접는다.
-   숨길 거점이 1곳뿐이면 단추 하나를 펼침 단추 하나로 바꾸는 셈이라 접지 않는다(POPUP_HUBS_FIRST+1 곳까지는 펼침 단추 없이 모두 보임).
-   그래서 접힌 목록은 거점 수와 관계없이 최대 4줄이다. 접힌 거점을 지도 표시로 열면 목록을 펼쳐 그 단추가 보이게 하고,
-   열린 거점이 숨는 쪽이면 접을 때 칸을 닫는다(열린 칸의 단추가 화면에 없는 상태를 만들지 않음). */
-const POPUP_HUBS_FIRST=3;
-let popupPanelCount=0;
-function popupHubList(){
-  const list=node('div',undefined,'map-popup-hubs'),panel=node('div',undefined,'map-popup-panel');
-  list.setAttribute('role','group');list.setAttribute('aria-label','지도에 표시한 팝업 장소');list.hidden=true;
-  const id=++popupPanelCount;list.id='map-popup-hubs-'+id;panel.id='map-popup-panel-'+id;panel.hidden=true;
-  let groups=[],open=-1,folded=false;
-  const chips=()=>[...list.querySelectorAll('.map-popup-hub')];
-  const more=button('',()=>fold(!folded,true),'secondary map-popup-more');
-  more.setAttribute('aria-controls',list.id);
-  const fold=(value,focus=false)=>{
-    const foldable=groups.length>POPUP_HUBS_FIRST+1;
-    folded=value&&foldable;
-    chips().forEach((chip,i)=>{chip.hidden=folded&&i>=POPUP_HUBS_FIRST;});
-    more.setAttribute('aria-expanded',String(!folded));
-    more.textContent=folded?`장소 ${groups.length-POPUP_HUBS_FIRST}곳 더 보기`:'장소 목록 접기';
-    if(folded&&open>=POPUP_HUBS_FIRST)show(-1);
-    // 펼치면 키보드 사용자가 새로 보인 첫 장소에서 이어 가게 한다(펼침 단추는 목록 끝이라 Tab 으로는 앞쪽에 못 감).
-    else if(!folded&&focus)chips()[POPUP_HUBS_FIRST]?.focus();
-  };
-  const show=(index,reveal=false)=>{
-    open=groups[index]?index:-1;
-    if(folded&&open>=POPUP_HUBS_FIRST)fold(false);
-    chips().forEach((chip,i)=>chip.setAttribute('aria-expanded',String(i===open)));
-    panel.replaceChildren();panel.hidden=open<0;
-    if(open<0)return;
-    const at=open;
-    panel.append(popupMapInfo(groups[at]),button('정보 닫기',()=>{show(-1);chips()[at]?.focus();},'secondary map-popup-close'));
-    if(reveal)revealPanel();
-  };
-  // 데스크톱 오른쪽 패널(자체 스크롤, 지도가 위쪽에 붙음)에서는 패널만 움직여 칸 머리를 붙은 지도 바로 아래(scroll-padding-top)에 둔다.
-  // 칸이 보이는 자리보다 길면 'nearest' 가 칸 아래쪽을 맞춰 머리가 지도 밑에 숨고, 'start' 는 패널 밖 문서까지 움직이기 때문이다. 모바일은 그대로 'nearest'.
-  const revealPanel=()=>{
-    const card=panel.closest('.plan-map-rail .plan-map-card');
-    if(!card){panel.scrollIntoView({block:'nearest'});return;}
-    const pad=parseFloat(getComputedStyle(card).scrollPaddingTop)||0,top=panel.getBoundingClientRect().top-card.getBoundingClientRect().top;
-    if(top<pad||panel.getBoundingClientRect().bottom>card.getBoundingClientRect().bottom)card.scrollTop+=top-pad;
-  };
-  // 정보 칸 안(단추·닫기)에서 Esc 를 누르면 닫고 그 장소 단추로 돌아간다.
-  panel.addEventListener('keydown',event=>{if(event.key==='Escape'&&open>=0){const at=open;show(-1);chips()[at]?.focus();}});
-  const set=items=>{
-    groups=items;list.replaceChildren();list.hidden=!items.length;
-    items.forEach((group,index)=>{
-      const area=group.hub.kind==='area',chip=button('',()=>show(open===index?-1:index),'secondary map-popup-hub');
-      chip.append(node('span',area?'팝업 일대':'팝업','map-popup-badge'+(area?' is-area':'')),node('span',PopupCourse.label(group.hub),'map-popup-hub-name'));
-      chip.setAttribute('aria-expanded','false');chip.setAttribute('aria-controls',panel.id);list.append(chip);
-    });
-    if(items.length>POPUP_HUBS_FIRST+1)list.append(more);
-    show(-1);fold(true);
-  };
-  return {list,panel,show,set};
-}
-function popupMapNote(note,items){
-  note.hidden=!items.length;
-  note.textContent=items.length?`네모 ‘팝업’ 표시: 팝업이 자주 열리는 곳 ${items.length}곳 (데이트메이트가 정해 둔 목록이에요 · 코스에 포함되지 않아요 · 지금 팝업이 열리는지는 알 수 없어요). 아래 장소나 지도 표시를 누르면 설명이 열려요.`:'';
-  const legend=note.closest('.plan-map-card')?.querySelector('.map-legend-popups');if(legend)legend.hidden=!items.length;
 }
 
 /* 지도의 장소 번호 표시(1..N, 출발·귀가 제외)를 누르면 코스 상세(#plan-detail)의 같은 순번 장소 카드로 스크롤하고
@@ -314,7 +226,7 @@ function focusPlanMapStop(index){
     back?.focus({preventScroll:true});
   }else if(wrap){
     // 패널 카드(넘김 가능) 안에서 지도 칸(.naver-plan-map, 공개 지도도 같은 class)이 보이게 필요한 만큼만 넘긴다(안내 줄은 패널에서 화면 읽기 전용, redesign.css).
-    // 카드 밖 문서는 움직이지 않는다(popupHubList revealPanel 과 같은 방식). 이미 다 보이면 그대로 둔다(위의 요약·탭이 밀려나지 않게).
+    // 카드 밖 문서는 움직이지 않는다. 이미 다 보이면 그대로 둔다(위의 요약·탭이 밀려나지 않게).
     const box=card.getBoundingClientRect(),map=(wrap.querySelector('.naver-plan-map')||wrap).getBoundingClientRect();
     if(map.top<box.top)card.scrollTop+=map.top-box.top-8;
     else if(map.bottom>box.bottom)card.scrollTop+=Math.min(map.bottom-box.bottom+8,map.top-box.top-8);
@@ -361,15 +273,12 @@ function planStopGroups(places,offsetOf){
 // afterCanvas: 지도 그림(.naver-plan-map) 바로 아래에 둘 요소(데스크톱 예산 카드). 지도를 다시 그리거나 공개 지도로 바꿔도 그 자리를 지킨다.
 function drawPlanMap(plan,afterCanvas=null){
   const below=afterCanvas?[afterCanvas]:[];
-  let activeMap=null,resizeObserver=null,disposed=false,festivalMarkers=[],popupMarkers=[],parkingMarkers=[];
+  let activeMap=null,resizeObserver=null,disposed=false,festivalMarkers=[],parkingMarkers=[];
   const wrap=node('section',undefined,'plan-map');
   // 네이버 인증 실패 알림이 표시를 올린 뒤에 오면 SDK 의 setMap(null) 이 SDK 내부 오류(capitalize)를 낸다(실제 SDK·로컬 주소 401 에서 확인).
   // 정리 하나가 실패해도 나머지 정리, 대체 지도 그리기, 지도 정리(disposeMap)가 이어지게 정리 동작을 하나씩 감싼다.
   const quietly=clear=>{try{clear();}catch{}};
   const clearFestivals=()=>{festivalMarkers.forEach(marker=>quietly(()=>marker.setMap?marker.setMap(null):marker.remove?.()));festivalMarkers=[];};
-  // 팝업 표시는 표시마다 정리 함수(마커·이벤트)를 두고, 지도 아래 장소 단추·정보 칸도 함께 비운다. 코스·축제 표시는 건드리지 않는다.
-  const popupHubs=popupHubList();
-  const clearPopups=()=>{popupMarkers.forEach(clear=>quietly(clear));popupMarkers=[];popupHubs.set([]);};
   // 주차장 표시(P)는 일정의 주차장 패널이 받은 응답을 기다려 그린다. 지도는 요청을 시작하지 않는다.
   const parkingNote=node('p','','hint map-parking-note');parkingNote.hidden=true;
   const clearParking=()=>{parkingMarkers.forEach(clear=>quietly(clear));parkingMarkers=[];parkingMapNote(parkingNote,[]);};
@@ -386,8 +295,8 @@ function drawPlanMap(plan,afterCanvas=null){
   const dropMap=()=>{resizeObserver?.disconnect();const map=activeMap;activeMap=null;
     if(window.L&&map instanceof L.Map&&map._animatingZoom)map._onZoomTransitionEnd();
     quietly(()=>map?.remove?.());quietly(()=>map?.destroy?.());};
-  wrap.updateFestivals=()=>{};wrap.updatePopups=()=>{};
-  wrap.disposeMap=()=>{disposed=true;applyFocus=null;clearFestivals();clearPopups();clearParking();dropMap();};
+  wrap.updateFestivals=()=>{};
+  wrap.disposeMap=()=>{disposed=true;applyFocus=null;clearFestivals();clearParking();dropMap();};
   // 일정 카드 → 지도(focusPlanMapStop). focused: 강조할 장소 순번(0부터). applyFocus(pan): 지금 그려진 지도(네이버·Leaflet)가 강조를 다시 그리고
   // pan 이면 그 장소로 옮긴다. 지도를 그리기 전·다시 그리는 중이면 null 이라 순번만 기억해 두고, 지도를 그린 직후에 옮긴다.
   // 돌려주는 값: 'applied'(옮김) · 'pending'(지도 불러오는 중) · 'none'(개략도만 남아 옮길 지도가 없음).
@@ -400,19 +309,17 @@ function drawPlanMap(plan,afterCanvas=null){
   const caption=node('p','출발 → 방문 순서 → 귀가','map-caption');
   caption.setAttribute('role','status');
   const festivalNote=node('p','','hint map-festival-note');festivalNote.hidden=true;
-  const popupNote=node('p','','hint map-popup-note');popupNote.hidden=true;
-  wrap.append(canvas,...below,caption,parkingNote,festivalNote,popupNote,popupHubs.list,popupHubs.panel);
+  wrap.append(canvas,...below,caption,parkingNote,festivalNote);
   wrap.showMapFallback=()=>fallback('네이버 지도 인증에 실패했습니다. Dynamic Map 권한과 등록 웹 주소를 확인해 주세요.');
   requestAnimationFrame(()=>render());
   async function render(force=false){
     if(!wrap.isConnected)return;
     clearFestivals();wrap.updateFestivals=()=>{};
-    clearPopups();wrap.updatePopups=()=>{};
     clearParking();
     dropMap();applyFocus=null;wrap.dataset.mapState='loading';
     if(!statusData?.map_js_key){fallback('네이버 지도 클라이언트 ID가 설정되지 않았습니다.');return;}
     canvas.textContent='네이버 지도를 불러오는 중…';
-    wrap.replaceChildren(canvas,...below,caption,parkingNote,festivalNote,popupNote,popupHubs.list,popupHubs.panel);
+    wrap.replaceChildren(canvas,...below,caption,parkingNote,festivalNote);
     try{
       await loadNaverMaps(statusData.map_js_key,force);
       if(window.naverMapAuthFailed)throw Error('지도 인증 실패');
@@ -433,7 +340,7 @@ function drawPlanMap(plan,afterCanvas=null){
         if(i>0&&i<=plan.places.length)return;
         const label=i===0?'출발':'귀가';
         // 장소명은 HTML에 삽입하지 않고 텍스트·title로만 전달한다.
-        // 쌓임 순서: 팝업 표시(120) < 코스 표시(130) < 축제 표시(150·고른 축제 300). 팝업 동네 기준점이 출발지와 같은 자리여도 출발·번호 표시가 위에 보이고 눌린다.
+        // 쌓임 순서: 코스 표시(130) < 축제 표시(150·고른 축제 300).
         new naver.maps.Marker({map,position:coord(point),title:label+' · '+point.name,zIndex:130,
           icon:{content:'<span class="route-marker '+(i===0?'route-start':'')+'">'+label+'</span>',anchor:new naver.maps.Point(19,19)}});
       });
@@ -518,20 +425,6 @@ function drawPlanMap(plan,afterCanvas=null){
         festivalMapNote(festivalNote,items,plan);
       };
       wrap.updateFestivals();
-      wrap.updatePopups=()=>{
-        if(disposed||!canvas.isConnected)return;
-        clearPopups();const items=popupMapItems();
-        items.forEach((group,index)=>{
-          const area=group.hub.kind==='area',position=new naver.maps.LatLng(group.hub.lat,group.hub.lon);
-          const marker=new naver.maps.Marker({map,position,title:popupMapTitle(group),zIndex:120,
-            icon:{content:POPUP_MARKER_HTML[area?'area':'building'],anchor:new naver.maps.Point(area?36:22,14)}});
-          // 지도 안 정보창 대신 지도 아래 정보 칸을 연다(지도 폭이 좁아 정보창 본문이 160px 남짓이었음).
-          const listener=naver.maps.Event.addListener(marker,'click',()=>popupHubs.show(index,true));
-          popupMarkers.push(()=>{if(listener)naver.maps.Event.removeListener?.(listener);marker.setMap(null);});
-        });
-        popupHubs.set(items);popupMapNote(popupNote,items);
-      };
-      wrap.updatePopups();
       caption.textContent=actual===points.length-1
         ?'네이버 지도 · 자동차 실제 도로 경로 (조회 시점 기준)'
         :'네이버 지도 · 점선은 방문 순서의 직선 연결이며 실제 이동 경로가 아닙니다.';
@@ -562,7 +455,7 @@ function drawPlanMap(plan,afterCanvas=null){
           if(count)map.fitBounds(bounds,{top:45,right:45,bottom:45,left:45});
           caption.textContent=originalCaption+' 보라색 원: 각 코스 반경 500m · 주황색 번호: 식당 '+count+'곳 (일정 미포함).';
         }).catch(()=>{caption.textContent=originalCaption+' 주변 식당 표시를 불러오지 못했어요.';});
-        // 쌓임 순서: 식당 < 주차장 P(110) < 팝업(120) < 코스(130) < 축제(150). 표시 글자는 고정 문자열, 이름은 title·정보창 텍스트로만.
+        // 쌓임 순서: 식당 < 주차장 P(110) < 코스(130) < 축제(150). 표시 글자는 고정 문자열, 이름은 title·정보창 텍스트로만.
         watchParking(lots=>lots.map(lot=>{
           const marker=new naver.maps.Marker({map,position:coord(lot),title:'주차장 · '+lot.name,zIndex:110,
             icon:{content:'<span class="route-marker parking-marker">P</span>',anchor:new naver.maps.Point(16,16)}});
@@ -581,7 +474,6 @@ function drawPlanMap(plan,afterCanvas=null){
   function fallback(message){
     if(disposed||!wrap.isConnected)return;
     clearFestivals();wrap.updateFestivals=()=>{};festivalNote.hidden=true;
-    clearPopups();wrap.updatePopups=()=>{};popupMapNote(popupNote,[]);
     clearParking();
     dropMap();applyFocus=null;wrap.dataset.mapState='loading';
     const notice=node('div',undefined,'map-reconnect');
@@ -594,20 +486,18 @@ function drawPlanMap(plan,afterCanvas=null){
     loadLeaflet().then(()=>{if(disposed||!wrap.isConnected)return;
       const mapCanvas=node('div',undefined,'naver-plan-map fallback-plan-map');mapCanvas.setAttribute('role','region');mapCanvas.setAttribute('aria-label','데이트 코스 공개 지도');
       const mapCaption=node('p','공개 지도 · 점선은 방문 순서이며 실제 이동 경로가 아닙니다.','map-caption');
-      wrap.prepend(mapCanvas,...below,mapCaption,parkingNote,festivalNote,popupNote,popupHubs.list,popupHubs.panel);
+      wrap.prepend(mapCanvas,...below,mapCaption,parkingNote,festivalNote);
       const points=[plan.conditions.origin,...plan.places,...(plan.conditions.return_home?[plan.conditions.home]:[])].filter(point=>Number.isFinite(point?.lat)&&Number.isFinite(point?.lon));
       if(!points.length){wrap.dataset.mapState='none';return;}
       try{
         const map=L.map(mapCanvas,{scrollWheelZoom:true}).setView([points[0].lat,points[0].lon],14);activeMap=map;
-        // 팝업 표시는 코스 원·이동선·축제 원(overlayPane 400)보다 아래 층(popups.css 의 390)에 둔다. 같은 자리여도 출발·번호 원이 위에 보인다.
-        map.createPane('popupHubs');
         const layer=L.tileLayer(statusData?.map_tile_url||'https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:statusData?.map_tile_attribution||'© OpenStreetMap contributors',maxZoom:19}).addTo(map);
         layer.on('tileerror',()=>mapCaption.textContent='지도 배경을 불러오지 못했어요. 장소 링크와 아래 개략도를 이용해 주세요.');
         const coordinates=points.map(point=>[point.lat,point.lon]);
         // 출발지가 아닌 행사장을 들르는 코스(「+ 내 코스에 추가」)는 행사장도 지도 범위에 넣는다(이동선이 화면 밖으로 나가지 않게).
         if(plan.festival_visit&&festivalVenueApart(plan)){const v=festivalVenuePoint(plan);coordinates.push([v.lat,v.lon]);}
         // 휴대폰(plan-map.css 와 같은 조건): 보이는 원(지름 약 21px)은 그대로 두고 그 아래 투명한 지름 44px 원을 깔아 누름 영역을 넓힌다.
-        // 투명한 원은 따로 둔 낮은 층(385: 팝업 표시 390·코스 원 400 아래)에 그려, 다른 장소의 보이는 원이나 팝업·주차 표시를 덮지 않고
+        // 투명한 원은 따로 둔 낮은 층(385: 코스 원 400 아래)에 그려, 다른 장소의 보이는 원이나 주차 표시를 덮지 않고
         // 지도 바탕을 누를 자리만 넓힌다.
         // 장소 번호(1..N) 점은 눌러서 일정의 그 장소로 간다. points 는 좌표 없는 점을 걸렀으므로 순번은 plan.places 에서 찾는다.
         const stopIndex=point=>plan.places.indexOf(point);
@@ -680,20 +570,6 @@ function drawPlanMap(plan,afterCanvas=null){
           festivalMapNote(festivalNote,items,plan);
         };
         wrap.updateFestivals();
-        wrap.updatePopups=()=>{
-          if(disposed||!mapCanvas.isConnected)return;
-          clearPopups();const items=popupMapItems();
-          items.forEach((group,index)=>{
-            const icon=L.divIcon({className:'popup-divicon',html:popupMarkerNode(group),iconSize:null});
-            const marker=L.marker([group.hub.lat,group.hub.lon],{icon,title:popupMapTitle(group),keyboard:true,zIndexOffset:-100,pane:'popupHubs'}).addTo(map);
-            // 클릭·키보드(Enter) 모두 지도 아래 정보 칸을 연다(지도 안 정보창을 쓰지 않음). Leaflet 은 Enter 를 bindPopup 에서만 처리하므로 직접 받는다.
-            marker.on('click',()=>popupHubs.show(index,true));
-            marker.on('keypress',event=>{if(event.originalEvent?.key==='Enter')popupHubs.show(index,true);});
-            popupMarkers.push(()=>{marker.off();marker.remove();});
-          });
-          popupHubs.set(items);popupMapNote(popupNote,items);
-        };
-        wrap.updatePopups();
         watchParking(lots=>lots.map(lot=>{
           const icon=L.divIcon({className:'parking-divicon',html:node('span','P','route-marker parking-marker'),iconSize:null});
           const marker=L.marker([lot.lat,lot.lon],{icon,title:'주차장 · '+lot.name,keyboard:true}).addTo(map);

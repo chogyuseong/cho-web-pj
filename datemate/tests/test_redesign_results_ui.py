@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 from test_functional_audit import audit_page, generate, wait_for_selected_detail  # noqa: F401
-from test_popup_map_ui import NAVER_STUB
+from map_stubs import NAVER_STUB
 
 SMALL_BUTTONS = '''()=>[...document.querySelectorAll('.results-area button, #plan-map-rail button')].filter(el=>el.getClientRects().length&&!el.closest('.leaflet-container'))
   .filter(el=>el.getBoundingClientRect().height<43.5).map(el=>({text:el.textContent.trim().slice(0,30),height:el.getBoundingClientRect().height}))'''

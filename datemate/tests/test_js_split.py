@@ -100,21 +100,21 @@ ENTRY = {
         "check",
         RESULTS
         | {"renderPlanMapCard", "openDialog", "loadNaverMaps", "loadLeaflet"}
-        | {"ExploreView", "FestivalPanel", "PopupView", "PopupCourse"},
+        | {"ExploreView", "FestivalPanel"},
     ),
     # G1 둘러보기: 메뉴·검색 단추·Enter·주소 # 이동·처음 주소(#explore-section)·빠른 검색(#nav-explore 클릭)
     ("app.js", "search"): ("gate", {"ExploreView"}),
     # G2 코스 추천 제출(테마 카드 '이 조건으로 바로 추천받기'·바구니도 form.requestSubmit 으로 여기를 거친다)
     ("app.js", "form.addEventListener('submit', async e => {"): (
         "gate",
-        RESULTS | {"FestivalPanel", "PopupCourse"},
+        RESULTS | {"FestivalPanel"},
     ),
-    # G3 ?plan= 직접 열기, G4 팝업 전환 그리기(whenReady)
-    ("app.js", "init"): ("gate", RESULTS | {"FestivalPanel", "PopupCourse", "PopupView"}),
+    # G3 ?plan= 직접 열기
+    ("app.js", "init"): ("gate", RESULTS | {"FestivalPanel"}),
     # G5 코스 종류(실제 장소·체험 코스) 전환 뒤 빈 결과 다시 그리기(whenReady)
     ("app.js", "form.elements.mode.addEventListener('change', ()"): ("gate", RESULTS),
     # G6 남은 검색 이어보기
-    ("plan-progress.js", "resumeOnce"): ("gate", RESULTS | {"FestivalPanel", "PopupCourse"}),
+    ("plan-progress.js", "resumeOnce"): ("gate", RESULTS | {"FestivalPanel"}),
     # G7 지도에서 고르기
     ("location-picker.js", "openLocationPicker"): (
         "gate",
@@ -267,7 +267,7 @@ class Session:
         self.context = browser.new_context(viewport={"width": 1280, "height": 900})
         self.pages = []
 
-    def open(self, path="/", mode="pass", popups=False, wait="domcontentloaded"):
+    def open(self, path="/", mode="pass", wait="domcontentloaded"):
         """CSP 를 끄지 않은 페이지(bypass_csp 없음). (page, later, seen) — seen: errors·console·posts·explore·csp."""
         page = self.context.new_page()
         seen = {"errors": [], "console": [], "posts": [], "explore": []}
@@ -288,14 +288,6 @@ class Session:
         page.add_init_script(
             "window.__csp=[];document.addEventListener('securitypolicyviolation',e=>window.__csp.push(e.violatedDirective+' '+e.blockedURI));"
         )
-        if popups:
-            # 팝업 전환은 서버 스위치가 켜져 있을 때만 그린다. 상태 응답의 그 값만 켠다.
-            def status(route):
-                data = route.fetch().json()
-                data["popups_enabled"] = True
-                route.fulfill(json=data)
-
-            page.route("**/api/status", status)
         later = Later(page, self.later_names, mode)
         page.goto(self.base + path, wait_until=wait)
         page.wait_for_function(FIRST_SCREEN)
@@ -383,7 +375,7 @@ def wait_toast(page, text):
 
 
 def no_reference_errors(seen):
-    """받기를 끊거나 서버가 4xx 를 주면(테스트의 지난 방문일에 축제·팝업 조회가 422 — 나누기 전에도 같다) 브라우저가 '받지 못함'을 콘솔에 적는다.
+    """받기를 끊거나 서버가 4xx 를 주면(테스트의 지난 방문일에 축제 조회가 422 — 나누기 전에도 같다) 브라우저가 '받지 못함'을 콘솔에 적는다.
     그 밖의 콘솔 오류(ReferenceError 등)와 페이지 오류는 없어야 한다."""
     other = [text for text in seen["console"] if "Failed to load resource" not in text]
     assert not other and not seen["errors"], seen
@@ -551,17 +543,6 @@ def test_slow_later_bundle_resumes_the_remaining_search(session):
     assert page.evaluate("()=>document.querySelector('#plan-detail').dataset.planId===selected.id")
 
 
-def test_slow_later_bundle_popup_switch_is_drawn_when_it_arrives(session):
-    page, later, seen = session.open(mode="hold", popups=True)
-    page.locator("#nav-explore").click()
-    assert page.locator(".explore-switch-button").count() == 0
-    assert_waiting(page, seen)
-    later.release()
-    wait_ready(page)
-    page.wait_for_function("()=>document.querySelectorAll('.explore-switch-button').length===2")
-    assert not seen["errors"], seen
-
-
 def test_slow_later_bundle_mode_switches_end_in_the_same_screen(session):
     def switch(page):
         page.locator('#mode-switch [data-mode="travel"]').click()
@@ -586,14 +567,14 @@ def test_slow_later_bundle_mode_switches_end_in_the_same_screen(session):
 
 
 def test_failed_later_bundle_tells_the_user_and_works_on_the_next_press(session):
-    page, later, seen = session.open(mode="abort", popups=True)
+    page, later, seen = session.open(mode="abort")
     page.wait_for_function("()=>DatemateLater.state==='idle'")
     assert later.requests == ["index-2.js"]
     no_reference_errors(seen)
     # 둘러보기
     page.locator("#nav-explore").click()
     wait_toast(page, LOAD_FAILED)
-    assert not seen["explore"] and page.locator(".explore-switch-button").count() == 0
+    assert not seen["explore"]
     page.locator("#nav-plan").click()
     # 코스 추천: 서버에 추천 작업을 만들지 않고, 단추는 다시 누를 수 있다.
     page.evaluate(DEMO)
@@ -620,9 +601,8 @@ def test_failed_later_bundle_tells_the_user_and_works_on_the_next_press(session)
         "()=>selected?.id&&!document.querySelector('#submit-plan').disabled", timeout=45000
     )
     assert len(seen["posts"]) == 1 and len(later.requests) == 6
-    # 처음에 못 그린 팝업 전환도 나중 묶음이 실행된 때 그려진다.
+    # 둘러보기도 이제 열린다.
     page.locator("#nav-explore").click()
-    page.wait_for_function("()=>document.querySelectorAll('.explore-switch-button').length===2")
     page.wait_for_function(
         "()=>document.querySelector('#search-info').textContent.trim()||document.querySelector('#catalog .hint')"
     )

@@ -61,7 +61,7 @@ function naverAttribution(kind, originalUrl, tag = 'p', options = {}) {
 }
 
 /* 네이버 검색결과 블록 — 특약 1.2 '독립적으로, 가공 없이 노출'(docs/naver-terms-stage2-design.ko.md 3.7(a)).
-   화면에 남는 네이버 검색 결과는 모두 이 블록 하나로 그린다: 블로그 글(place-blogs.js·course-search.js), 팝업 글(popups.js),
+   화면에 남는 네이버 검색 결과는 모두 이 블록 하나로 그린다: 블로그 글(place-blogs.js·course-search.js),
    둘러보기의 '네이버에서 더 찾기'(explore.js), 출발지 이름 검색(location-picker.js·simple-form.js).
    모양: 테두리로 두른 독립 영역 = 머리글(.naver-result-head: 제목[검색어·건수] + '네이버 검색결과 · 종류 · 원본 ↗')
          + 본문(.naver-result-body) + 바닥(.naver-result-foot: 왼쪽 「더 보기」 자리 block.foot, 오른쪽 BI 로고).

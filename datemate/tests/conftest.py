@@ -24,9 +24,8 @@ os.environ['DATEMATE_PROVIDER_CALLS_PER_HOUR']='10000'
 # Every test request comes from the same TestClient address within a few minutes,
 # far beyond one real visitor; tests of these limits lower them with monkeypatch.
 for _name in ('SESSIONS','EXPENSIVE_REQUESTS','RECOMMENDATIONS','CHATS','GEOCODE','REVERSE_GEOCODE',
-              'LOCAL_SEARCHES','REFRESHES','REVIEWS','EXPLORE_SEARCHES','POPUP_SEARCHES','PHOTO_THUMBS'):
+              'LOCAL_SEARCHES','REFRESHES','REVIEWS','EXPLORE_SEARCHES','PHOTO_THUMBS'):
     os.environ[f'DATEMATE_IP_{_name}_PER_MINUTE']='100000'
-os.environ['DATEMATE_IP_POPUP_SEARCHES_PER_HOUR']='100000'
 # IP 범위당 진행 중 추천 작업 수(app/plan_jobs.start). 화면 테스트는 모두 같은 주소에서 여러 작업을 띄운다.
 os.environ['DATEMATE_IP_CONCURRENT_PLAN_JOBS']='100000'
 # 로컬 단위 테스트가 사용자 실제 검색 키로 외부 API를 호출하지 않게 한다.
@@ -179,7 +178,7 @@ def same_rate_window():
     """한도를 낮추고(monkeypatch.setenv('…_PER_MINUTE'/'…_PER_HOUR', 작은 수)) 429 를 기대하는 테스트에 붙인다:
     @pytest.mark.usefixtures('same_rate_window'). 한도가 넉넉해 200 만 기대하는 테스트에는 필요 없다.
 
-    시계를 가짜로 바꾸지 않은 까닭: 구간 계산(time.time() // 60)이 web_security·execution·main·popup_api·telemetry 에 흩어져 있고,
+    시계를 가짜로 바꾸지 않은 까닭: 구간 계산(time.time() // 60)이 web_security·execution·main·telemetry 에 흩어져 있고,
     같은 모듈의 time.time() 을 작업 마감·하트비트도 쓴다. 모듈마다 시계를 멈추면 그 기다림이 끝나지 않을 수 있다.
     구간 계산을 한 함수로 모으면(app 쪽 변경) 그 함수만 바꿔 끼우는 방식으로 바꿀 수 있다."""
     import time

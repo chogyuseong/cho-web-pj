@@ -66,7 +66,7 @@ def maintain():
             "DELETE FROM request_budgets WHERE scope LIKE 'feedback:%' AND bucket<?",
             (int(time.time() // 86400) - 1,),
         )
-        # Popup search hourly limits use hour buckets (app/popup_api.py).
+        # 예전 팝업 둘러보기(2026-12-06 제거)의 시간 단위 한도 행을 지운다. 남은 행이 없으면 아무 일도 하지 않는다.
         db.execute(
             "DELETE FROM request_budgets WHERE scope LIKE 'popups:%' AND bucket<?",
             (int(time.time() // 3600) - 2,),

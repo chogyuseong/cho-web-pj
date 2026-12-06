@@ -7,7 +7,7 @@
 import pytest
 
 from test_functional_audit import audit_page, generate  # noqa: F401
-from test_popup_map_ui import LEAFLET_CAPTURE
+from map_stubs import LEAFLET_CAPTURE
 from test_readability_stage6_ui import FOCUSED, release_finished_plan_jobs  # noqa: F401
 
 # 지금 그려진 장소 번호 원: 툴팁 글자, 화면 읽기 이름, 화면 좌표.

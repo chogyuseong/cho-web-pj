@@ -5,8 +5,22 @@
 필요한 것만 순서대로 적은 것입니다. 기능 소개는 README.md, 상세 설정은 datemate/README.md 를 보세요.
 
 
-★ 지금 상태 (2026-11-30 기준)
+★ 지금 상태 (2026-12-06 기준)
 ----------------------------------------------------------------------
+main 브랜치 보호(2026-12-06부터): main 에 직접 push 할 수 없습니다(관리자 포함). 모든 변경은 브랜치 → PR → CI 5개
+  (container·python-audit·security·test (sqlite)·test (postgres)) 성공 → 병합입니다. 브랜치가 main 최신이어야 병합됩니다.
+  아래 기록의 'git push origin main' 은 그 전 방식입니다.
+
+브랜치 feat/remove-popups(2026-12-06, Mac — 팝업스토어 기능 삭제, 배포 전):
+  · 까닭(사용자 결정): 네이버 블로그 검색 결과는 특약상 받은 그대로 보여 줘야 해서 기간 지난 글·관계없는 글을 거를 수 없고, 그래서 늘 어수선해 보임.
+  · 지운 것: app/popup_api.py·popup_hubs.py·popup_hub_media.py(/api/popups, 거점 사진 API), static/popups.js·popups.css, 팝업 테스트 5개,
+    지도 위 팝업 표시 층(maps.js), 결과 머리 '팝업스토어 보기' 단추, 축제 구역 '전체/축제·행사/팝업스토어' 탭, /api/status 의 popups_enabled,
+    Worker 가 넘기던 DATEMATE_POPUPS_ENABLED·DATEMATE_IP_POPUP_SEARCHES_* 변수, 네이버 캐시 목적 'popups'.
+  · 남긴 것: 거점 사전의 좌표 35곳은 둘러보기 검색 중심(app/explore.LANDMARKS)으로 옮김('더현대 서울 카페' 같은 검색). 마이그레이션 v0005,
+    maintenance 의 'popups:%' 한도 행 지우기(예전 행 정리), 날짜 붙은 팝업 설계 문서는 기록이라 그대로.
+  · 공용 지도 테스트 도구(가짜 네이버 SDK·Leaflet 붙잡기)는 tests/map_stubs.py 로 옮김. 삭제 확인 테스트 tests/test_popups_removed.py.
+  · 배포 뒤 Cloudflare 대시보드에 DATEMATE_POPUPS_ENABLED 등 변수가 남아 있어도 무해(넘기지 않음). 지워도 됨.
+
 118번째 배포(2026-12-06 Mac, main 28836e3 = PR #1 병합, Version 0c0c4b04-94d6-45de-8a26-a2eb01c30d00, wrangler 4.171.0 첫 배포):
   · 바뀐 것: 아래 chore/portfolio-polish(앱 코드 포맷·main.py 라우터 분리, 경로·동작 같음) + filelock 4.3.3 + 운영 근거 확인일 2026-12-02(만료 2027-01-01).
     화면(static)·Worker·Dockerfile·DB 마이그레이션은 그대로. PR CI 47618681577 성공 5개(main 병합 뒤 CI 47621478656 은 기록 시점에 진행 중).
@@ -3264,7 +3278,7 @@ Copy-Item .env.example .env
    작업 중인 미커밋 파일이 있으면 그것까지 운영에 올라갑니다(2026-11-13 세 번째 배포에서 실제로 그랬습니다).
 1) Docker Desktop 을 켭니다. 배포할 이미지를 만드는 데만 필요합니다.
 2) 처음 쓰는 컴퓨터라면: npm install, 그리고 npx wrangler login (로그인 확인은 npx wrangler whoami)
-3) git push origin main, 그다음 npx wrangler deploy
+3) 브랜치 → PR → CI 5개 성공 → 병합(2026-12-06부터 main 직접 push 불가), main 을 받은 뒤 npx wrangler deploy
 4) 새 버전은 떠 있던 컨테이너가 꺼진 뒤에야 응답에 나옵니다. 컨테이너는 한 번 뜨면 꺼질 때까지
    같은 이미지를 쓰고, 10분쯤 접속이 없어야 꺼집니다.
    - 배포할 때 컨테이너가 꺼져 있었으면 바로 반영됩니다.

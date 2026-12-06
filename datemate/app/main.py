@@ -1,7 +1,7 @@
 """FastAPI 앱 조립: 수명 주기, 라우터 연결, 요청 안전 미들웨어(세션·출처·크기·요청 제한), 상태·첫 화면.
 
 기능별 API 는 라우터 모듈에 있다: 장소(api_places), 코스(api_plans), 후기·질문(api_community),
-그 밖에 experience_api·plan_jobs·explore·sharing·planning_outcomes·festivals·user_feedback·popup_api 등.
+그 밖에 experience_api·plan_jobs·explore·sharing·planning_outcomes·festivals·user_feedback 등.
 """
 
 import os
@@ -96,13 +96,6 @@ app.include_router(festivals_router)
 from .user_feedback import router as user_feedback_router
 
 app.include_router(user_feedback_router)
-from .popup_api import router as popup_router
-
-app.include_router(popup_router)
-# 팝업 거점 사진(관광공사 공공누리 사진 한 장, app/popup_hub_media.py — 2026-11-24).
-from .popup_hub_media import router as popup_hub_media_router
-
-app.include_router(popup_hub_media_router)
 from .search_robots import router as search_robots_router
 
 app.include_router(search_robots_router)
@@ -377,13 +370,11 @@ def status():
 
 
 def _status():
-    from .popup_api import enabled as popups_enabled
-
     counts = {}
     for mode in ("demo", "real"):
         a, b = collections(mode)
         counts[mode] = dict(places=len(places(mode)), indexed=a.count(), chunks=b.count())
-    # 공개 응답이라 화면(static/app.js·location-picker.js·maps.js·place-dialog.js·popups.js)이 읽는 값과 색인 수만 싣는다.
+    # 공개 응답이라 화면(static/app.js·location-picker.js·maps.js·place-dialog.js)이 읽는 값과 색인 수만 싣는다.
     # 내부 설정 문구(예전 llm 'GMS 키 없음'·embedding 'demo')는 2026-11-25 운영 QA-16 에서 뺐다. 색인 수(counts)는
     # 컨테이너 점검(scripts/check_cloud_containers.py)이 읽는다.
     return dict(
@@ -396,8 +387,6 @@ def _status():
         geocoding_available=bool(os.getenv("NAVER_MAPS_KEY_ID") and os.getenv("NAVER_MAPS_KEY")),
         map_tile_url=os.getenv("MAP_TILE_URL", "https://tile.openstreetmap.org/{z}/{x}/{y}.png"),
         map_tile_attribution=os.getenv("MAP_TILE_ATTRIBUTION", "© OpenStreetMap contributors"),
-        # DATEMATE_POPUPS_ENABLED=0 이면 화면이 팝업 전환을 그리지 않는다(API 는 404).
-        popups_enabled=popups_enabled(),
         # 공공 장소 자료(TourAPI·상가정보·인허가 — 키 하나 TOUR_API_KEY)를 쓸 수 있는지. False 면 첫 화면이 '실시간 장소 검색 점검 중 ·
         # 서울 체험 코스로 둘러보기' 배너를 띄운다(static/app.js init, 2026-11-24 UX P0). 공개 주소가 있는 운영 서버에서 키가 빠졌을 때만
         # False 다 — 개발·테스트는 키 없이도 로컬 실제 장소로 추천이 되므로 '점검 중'이 사실이 아니다. 키 값은 싣지 않는다.

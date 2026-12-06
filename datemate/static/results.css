@@ -417,7 +417,7 @@ main .meal-card .menu-price-row b { font-variant-numeric:tabular-nums; }
    제목·요약은 받은 글자 그대로 다 보여 준다(줄 수로 자르지 않음). 블록 뒤의 「더 보기」(.blog-more)는 블록 밖이다. */
 .naver-result-block { min-width:0; margin:8px 0; overflow:hidden; border:1px solid var(--line); border-radius:10px; background:#fff; }
 /* 블록 공통 부품(naver-attribution.js naverResultBlock, 2026-11-20 2단계 3.7(a)): 머리글 띠(.naver-result-head: 제목·출처 표시·원본 링크)와
-   본문(.naver-result-body: API 가 준 필드만). 블로그 글, 팝업 글(popups.css 가 안쪽 여백만 바꿈), 둘러보기의 '네이버에서 더 찾기',
+   본문(.naver-result-body: API 가 준 필드만). 블로그 글, 둘러보기의 '네이버에서 더 찾기',
    출발지 이름 검색이 모두 이 상자를 쓴다. 우리 정보(메뉴·사진·지도·단추·분류 태그)는 이 상자 밖에 둔다. */
 .naver-result-head { min-width:0; padding:8px 12px; background:var(--platform); border-bottom:1px solid var(--line); }
 .naver-result-head .naver-attribution { margin:0; }

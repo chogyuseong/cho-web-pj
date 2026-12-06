@@ -3,15 +3,15 @@
 운영 성수 코스(390px, 확대 14)에서 2·3번 표시가 7px 거리로 겹쳐 2번 원 가운데를 누르면 98%가 3번으로 갔다.
 maps.js 는 지도 투영(getProjection().fromCoordToOffset)으로 번호 표시 사이 화면 거리를 재고, 표시 지름(38px)보다 가까우면
 한 표시로 그린다. 합친 표시는 앞 번호 장소로 가고, 확대·축소(zoom_changed)하면 다시 묶는다.
-가짜 SDK(test_popup_map_ui.NAVER_STUB)에 투영을 붙여, 장소별 화면 좌표를 테스트가 정한다(window.__offsets).
+가짜 SDK(map_stubs.NAVER_STUB)에 투영을 붙여, 장소별 화면 좌표를 테스트가 정한다(window.__offsets).
 투영이 없는 SDK(기존 가짜 SDK)에서는 전처럼 번호마다 하나씩 그린다(test_readability_stage6_ui 가 확인)."""
 import pytest
 
 from test_functional_audit import audit_page, generate  # noqa: F401
-from test_popup_map_ui import NAVER_STUB
+from map_stubs import NAVER_STUB
 from test_readability_stage6_ui import FOCUSED, NAVER_MARKERS, release_finished_plan_jobs  # noqa: F401
 
-# 공용 가짜 SDK(test_popup_map_ui.NAVER_STUB)의 Map 정의를 글자 그대로 찾아 투영을 붙인 것으로 바꾼다.
+# 공용 가짜 SDK(map_stubs.NAVER_STUB)의 Map 정의를 글자 그대로 찾아 투영을 붙인 것으로 바꾼다.
 # 공용 가짜 SDK 의 Map 줄을 고치면 이 assert 가 먼저 실패하므로, 그때 아래 STUB_MAP 을 새 정의에 맞춘다.
 STUB_MAP = "Map:function(){this.fitBounds=()=>{window.__fits++;};this.destroy=()=>{};},"
 assert STUB_MAP in NAVER_STUB

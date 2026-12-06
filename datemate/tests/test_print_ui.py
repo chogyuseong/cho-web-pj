@@ -30,7 +30,7 @@ def check_print_layout(page):
     assert page.evaluate(SHOWN, 'button') == 0
     assert not page.get_by_role('button', name='인쇄 / PDF').is_visible()
     for selector in ('.plan-option-tabs', '.comparison-details', '#progress', '#festival-section', '#plan-extras',
-                     '#popup-course', '.plan-map-rail', '.plan-map-slot', 'header', 'footer', '.conditions',
+                     '.plan-map-rail', '.plan-map-slot', 'header', 'footer', '.conditions',
                      '.plan-share', '.privacy-controls', '.map-link-list', '.transport-bulk'):
         assert page.evaluate(SHOWN, selector) == 0, selector
     # 인쇄 문서 높이는 코스 상세가 대부분을 차지한다.

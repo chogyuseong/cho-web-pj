@@ -45,7 +45,7 @@ const DatemateLater = (() => {
   function contractMet() {
     try {
       return [typeof renderResults, typeof renderDetail, typeof renderPlanMapCard, typeof openDialog, typeof loadNaverMaps, typeof loadLeaflet,
-        typeof ExploreView, typeof FestivalPanel, typeof PopupView, typeof PopupCourse
+        typeof ExploreView, typeof FestivalPanel
       ].every(kind => kind !== 'undefined');
     } catch {
       return false;

@@ -8,8 +8,7 @@ setTimeout(_onZoomTransitionEnd, 250) 으로도 예약한다. map.remove() 는 �
 
 from test_feedback_ui import route_festivals
 from test_functional_audit import audit_page, generate  # noqa: F401
-from test_popup_course_ui import Api
-from test_popup_map_ui import LEAFLET_CAPTURE, MAP
+from map_stubs import LEAFLET_CAPTURE
 
 # 지금 지도가 멈춘 뒤 한 단계 확대를 시작하고, 애니메이션이 실제로 시작될 때(_animatingZoom)까지 기다린다.
 START_ZOOM = """async()=>{const map=courseMaps.at(-1);map.setZoom(map.getZoom()+1);
@@ -28,11 +27,10 @@ def settle(page):
 def test_removing_a_zooming_leaflet_map_raises_no_page_error(audit_page):
     page, base, errors = audit_page
     route_festivals(page)
-    Api(page, default=MAP)
     page.evaluate(LEAFLET_CAPTURE)
     generate(page)
     page.wait_for_function(
-        "document.querySelectorAll('.plan-map .popup-divicon').length===3", timeout=20000
+        "document.querySelectorAll('.plan-map .leaflet-overlay-pane path.route-leg').length>=1", timeout=20000
     )
     settle(page)
 
@@ -85,7 +83,6 @@ def test_removing_a_zooming_leaflet_map_raises_no_page_error(audit_page):
         assert errors == [], (tab, errors)
         settle(page)
 
-    # 다시 그린 지도는 정상: 코스 표시·팝업 표시가 한 벌.
+    # 다시 그린 지도는 정상: 지도와 코스 이동선이 한 벌.
     assert page.locator(".plan-map").count() == 1
-    assert page.locator(".plan-map .popup-divicon").count() == 3
-    assert page.locator(".plan-map .map-popup-hubs").count() == 1
+    assert page.locator(".plan-map .leaflet-overlay-pane path.route-leg").count() >= 1

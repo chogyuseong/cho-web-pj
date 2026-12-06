@@ -461,8 +461,8 @@ body.mode-travel { --hong:#1D4ED8; --accent:var(--hong); --accent-soft:rgba(37,9
 .ticket-actions button { min-height:48px; }
 @media(max-width:600px) { .results-heading h2 { font-size:25px; } .results-kpis .kpi { flex:1 1 100%; } }
 /* 휴대폰 결과 머리·예산 카드(2026-11-27 아이폰 캡처). 넓은 화면 모양은 그대로.
-   머리: '추천 일정 3개'가 축제 단추 옆 아래쪽(align-items:flex-end)에 떠 있고 팝업 단추만 다음 줄로 떨어졌다 →
-     결과 수는 제목 아래 제 줄, 축제·팝업 단추는 그 아래 한 줄씩 같은 폭(가운데 글자). 영업시간 안내(order:3)는 그 아래 그대로.
+   머리: '추천 일정 3개'가 축제 단추 옆 아래쪽(align-items:flex-end)에 떠 있었다 →
+     결과 수는 제목 아래 제 줄, 축제 단추는 그 아래 한 줄 같은 폭(가운데 글자). 영업시간 안내(order:3)는 그 아래 그대로.
    예산 사용률: 금액 글자와 84px 막대가 한 줄을 나눠 '… 미확인 8항목 제외'가 좁게 줄바꿈 → 글자 줄 아래에 막대를 카드 폭으로. */
 @media(max-width:600px) {
   .results-heading #result-count { flex-basis:100%; }
@@ -657,16 +657,6 @@ body.mode-travel { --hong:#1D4ED8; --accent:var(--hong); --accent-soft:rgba(37,9
 @media(max-width:360px) { .results-actionbar button { font-size:14px; gap:4px; } .results-actionbar svg { display:none; } }
 @media print { .results-bar .results-bar-actions,body.show-date-plan .results-area:not([hidden]) .results-actionbar:not([hidden]) { display:none; } .results-bar { position:static; border:0; } }
 
-/* 13) 축제 구역 필터 탭(plan-results.js 맨 끝, index.html .event-filter). '축제·행사'를 고르면 팝업 구역을, '팝업스토어'를 고르면 축제 카드·안내를 숨긴다(머리말과 탭은 남김).
-   팝업 구역(#popup-course)이 없거나 숨어 있으면 탭을 숨기고 필터도 풀린 것처럼 보이게 한다(축제만 있는데 '팝업스토어'를 눌러 빈 화면이 되지 않게). */
-.event-filter { display:inline-flex; gap:4px; padding:4px; border:1px solid var(--line); border-radius:var(--radius-pill); background:#fff; }
-.event-filter button { min-height:44px; padding:6px 14px; border:0; border-radius:var(--radius-pill); background:none; color:var(--muted); font-size:15px; font-weight:700; }
-.event-filter button[aria-pressed=true] { background:var(--ink); color:#fff; }
-.event-filter button:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
-.results-area:not(:has(#popup-course:not([hidden]))) .event-filter { display:none; }
-.results-area[data-event-filter=festival]:has(#popup-course:not([hidden])) #popup-course { display:none; }
-.results-area[data-event-filter=popup]:has(#popup-course:not([hidden])) #festival-section>:not(.section-heading) { display:none; }
-@media print { .event-filter { display:none; } }
 
 /* 14) 일정 끝 '귀가 동선 포함' 카드(plan-detail.js returnHomeCard). 스위치는 조건 화면으로 가는 단추(role=switch, aria-checked = 지금 코스에 귀가가 있는지). */
 .return-home-card { margin:4px 0 16px; padding:16px 18px; border:1px solid var(--line); border-radius:var(--radius-card); background:#fff; }

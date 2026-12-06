@@ -5,7 +5,7 @@
    남는데(iOS), redesign.css 2) 의 메뉴 :hover(흰 바탕·진한 글자)가 하단 바에도 걸렸다.
 2. 하단 고정 막대(하단 메뉴 · 결과 행동 막대 · 코스 바구니)가 내용을 가린다: 스크롤 끝 여백이 막대 높이와 딱 같아 틈이 없었고,
    '…로 이동'(scrollIntoView·포커스)이 막대 밑으로 숨겼다(scroll-padding-bottom 없음).
-3. 결과 머리: '추천 일정 3개'가 축제 단추 옆에 떠 있고 팝업 단추만 다음 줄로 떨어졌다.
+3. 결과 머리: '추천 일정 3개'가 축제 단추 옆에 떠 있었다.
 4. 예산 사용률 카드: 금액 글자와 막대가 한 줄을 나눠 써서 글자가 좁게 줄바꿈.
 5. 지역 선택: 동네 칩과 '데이트할 지역' 제목 사이 틈 없음, 지역 칸과 '검색' 단추 높이 다름, '지도에서 고르기'가 칸에 붙음.
 """
@@ -156,27 +156,21 @@ def test_phone_results_head_and_budget_card_are_tidy(audit_page):
     page.set_viewport_size({"width": 1440, "height": 1000})
     generate(page)
     page.evaluate(
-        """()=>{for(const [id,t] of [['festival-jump','서울 축제 13건 보기 ↓'],['popup-jump','서울 팝업스토어 글 50건 보기 ↓']]){const b=document.getElementById(id);b.hidden=false;b.textContent=t;}}"""
+        """()=>{const b=document.getElementById('festival-jump');b.hidden=false;b.textContent='서울 축제 13건 보기 ↓';}"""
     )
     for width in PHONES:
         page.set_viewport_size({"width": width, "height": 874})
         page.wait_for_timeout(50)
         box = lambda s: page.locator(s).bounding_box()  # noqa: E731
         head, title, count = box(".results-heading"), box("#results-title"), box("#result-count")
-        festival, popup = box("#festival-jump"), box("#popup-jump")
+        festival = box("#festival-jump")
         # 결과 수는 제목 아래 제 줄, 왼쪽 정렬.
         assert count["y"] >= title["y"] + title["height"] - 1, width
         assert abs(count["x"] - head["x"]) < 2, (width, count, head)
-        # 단추 두 개는 결과 수 아래에서 같은 왼쪽 끝·같은 폭으로 줄을 맞춘다(들쭉날쭉하지 않게).
+        # 축제 단추는 결과 수 아래에서 머리와 같은 왼쪽 끝으로 줄을 맞춘다.
         assert festival["y"] >= count["y"] + count["height"] - 1, width
-        assert abs(festival["x"] - head["x"]) < 2 and abs(popup["x"] - head["x"]) < 2, (
-            width,
-            festival,
-            popup,
-            head,
-        )
-        assert abs(festival["width"] - popup["width"]) < 2, (width, festival, popup)
-        assert festival["height"] >= 44 and popup["height"] >= 44, width
+        assert abs(festival["x"] - head["x"]) < 2, (width, festival, head)
+        assert festival["height"] >= 44, width
         # 예산 사용률: 글자 줄과 막대를 나눈다 — 막대는 글자 아래, 카드 안쪽 폭을 거의 다 쓴다.
         card, text, bar = (
             box(".results-kpis .kpi-budget"),

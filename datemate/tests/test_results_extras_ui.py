@@ -24,7 +24,7 @@ def no_overflow(page):
 
 @pytest.mark.parametrize('width', [390, 1440])
 def test_theme_cards_show_theme_first(audit_page, width):
-    # 2026-11-24 2트랙: 첫 탭(상황 테마 7장 = 계절 1 + 상황 6)이 기본, 둘째 탭이 동네 5곳.
+    # 2026-11-24 2트랙: 첫 탭(상황 테마 8장 = 계절 1 + 상황 7, 2026-12-06 활동 테마를 공방·실내 놀이로 나눔)이 기본, 둘째 탭이 동네 5곳.
     page, base, errors = audit_page
     page.set_viewport_size({'width': width, 'height': 900})
     section = page.locator('#curation')
@@ -33,19 +33,21 @@ def test_theme_cards_show_theme_first(audit_page, width):
     assert '테마를 고르면' in section.locator('.curation-heading p.visually-hidden').inner_text()
     assert section.locator('.curation-heading .eyebrow').inner_text().lower() == 'curated for today'
     cards = section.locator('#curation-situation .curation-card')
-    assert cards.count() == 7
+    assert cards.count() == 8
     first = cards.first
     # 배지 → 제목(크게) → 문구 → 조건 태그 → 그림(오른쪽 위에 겹쳐 놓음, 화면 읽기에서는 숨김).
     assert first.evaluate('c=>[...c.children].map(e=>e.className.split(" ")[0])') == ['curation-badge', 'curation-mood', 'curation-copy', 'curation-tags', 'curation-icon']
     sizes = first.evaluate("c=>['.curation-mood','.curation-badge'].map(s=>parseFloat(getComputedStyle(c.querySelector(s)).fontSize))")
-    assert sizes == ([26, 14] if width == 1440 else [22, 14])
+    # 계절 카드 제목도 다른 카드와 같은 크기(2026-12-06, 한 칸이 되어 키우지 않는다).
+    assert sizes == [21, 14]
     for card in cards.all():
         assert 2 <= card.locator('.curation-tags span').count() <= 3
     if width == 1440:
-        # 벤토 4열: 계절 카드가 첫 줄 두 칸, 나머지는 한 칸씩.
+        # 4열 두 줄: 계절 카드도 한 칸이라 8장이 빈칸 없이 맞는다(2026-12-06).
         lefts = {round(card.bounding_box()['x']) for card in cards.all()}
-        assert len(lefts) == 4
-        assert round(cards.first.bounding_box()['width']) > round(cards.nth(1).bounding_box()['width']) * 2
+        tops = {round(card.bounding_box()['y']) for card in cards.all()}
+        assert len(lefts) == 4 and len(tops) == 2
+        assert len({round(card.bounding_box()['width']) for card in cards.all()}) == 1
         for card in cards.all():
             assert card.evaluate('c=>[...c.children].every(s=>s.scrollWidth<=s.clientWidth+1)')
     else:

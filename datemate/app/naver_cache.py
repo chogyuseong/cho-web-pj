@@ -22,13 +22,12 @@ from contextvars import ContextVar
 from . import store
 
 PERSONAL_MAX_SECONDS = 86400
-# 목적: plan(코스 추천·변경), explore(장소 둘러보기), popups(팝업 둘러보기), place(장소 상세의 블로그·사진·메뉴·위치 확인 등).
-PURPOSES = ("plan", "explore", "popups", "place")
+# 목적: plan(코스 추천·변경), explore(장소 둘러보기), place(장소 상세의 블로그·사진·메뉴·위치 확인 등).
+PURPOSES = ("plan", "explore", "place")
 # 원래 키의 앞부분으로 목적을 고른다. 여기에 없는 키는 place.
 PURPOSE_BY_PREFIX = (
     ("query-fingerprint:plan", "plan"),
     ("query-fingerprint:explore", "explore"),
-    ("query-fingerprint:popups", "popups"),
     ("course-blog-", "plan"),
     ("intent-local-", "plan"),
     ("leisure-local-", "plan"),
@@ -43,7 +42,6 @@ PURPOSE_BY_PREFIX = (
     ("public-discovery-", "plan"),
     ("public-leisure-", "plan"),
     ("explore-", "explore"),
-    ("popup", "popups"),
 )
 # 예전(공용) 캐시 키의 앞부분. 마이그레이션 v0005 와 cleanup_shared() 가 지운다.
 SHARED_PREFIXES = (

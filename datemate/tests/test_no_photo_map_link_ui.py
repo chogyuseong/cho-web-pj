@@ -33,7 +33,7 @@ def mount(page, media):
 
 
 def test_search_photo_wording_is_gone_from_the_screens():
-    for name in ('place-photos.js', 'leisure.js', 'popups.js', 'place-dialog.js', 'meal-suggestions.js'):
+    for name in ('place-photos.js', 'leisure.js', 'place-dialog.js', 'meal-suggestions.js'):
         text = (STATIC / name).read_text(encoding='utf-8')
         # 주석의 설명('검색 사진'은 없앴다)은 남아도 된다. 사진 종류 분기와 출처 줄 표기('검색 사진 · 원본')가 없어야 한다.
         assert 'image_search' not in text and 'search_result' not in text and '검색 사진 ·' not in text, name

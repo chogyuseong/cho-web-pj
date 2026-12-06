@@ -13,7 +13,7 @@ datemate 폴더에서 실행한다(Docker 에서는 DATEMATE_BROWSER_CHANNEL=chr
 runtime/ 은 Git 에 들어가지 않는다. 캡처 산출물은 커밋하지 않는다.
 
 외부 API 는 부르지 않는다: 서버는 tests/conftest.py 가 키를 비운 상태로 뜨고, 브라우저는 우리 서버 밖 요청을 모두 끊으며,
-사진·블로그·둘러보기·팝업·검색 진행·지역 확인 응답은 기존 화면 테스트의 가짜 응답을 그대로 가져다 쓴다.
+사진·블로그·둘러보기·검색 진행·지역 확인 응답은 기존 화면 테스트의 가짜 응답을 그대로 가져다 쓴다.
 같은 입력이면 같은 출력이 나오도록 시계를 고정하고(장면마다 2026-10-20 10:00 KST 에서 시작), 글꼴·네트워크·DOM 이 조용해질 때까지
 기다리고, 애니메이션·전환을 끝내거나 멈춘다. hover 표본은 실제 마우스 대신 CDP CSS.forcePseudoState 로 요소와 조상에 :hover 를 건다.
 지도 타일 칸(.leaflet-tile-pane) 안의 타일은 넣지 않는다(바깥 타일이라 끊기고, 남는 타일이 Leaflet 의 시간 경쟁으로 달라짐).
@@ -38,7 +38,6 @@ import pytest
 if os.getenv('PYTEST_VERSION'):
     # pytest 안에서만(tests/conftest.py 가 키·저장소를 격리한 뒤). 명령줄 부모 프로세스(capture·compare)는 app 을 불러오지 않는다.
     from test_functional_audit import audit_page, generate, open_origin_picker, wait_for_selected_detail  # noqa: F401
-    from test_popup_ui import Api as PopupApi, open_popups
     from test_results_extras_ui import POSTS, mount_photo_routes, real_results
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -334,12 +333,6 @@ def explore(page, base):
     page.wait_for_function("[...document.querySelectorAll('#catalog .place-photo img')].some(i=>!i.hidden&&i.complete&&i.naturalWidth>0)")
 
 
-def popups(page, base):
-    PopupApi(page)
-    open_popups(page)
-    page.wait_for_selector('.popup-post')
-
-
 def location_dialog(page, base):
     page.route('**/api/locations/region', lambda route: route.fulfill(json={
         'status': 'ok', 'region': '부산', 'label': '부산 해운대구 우동', 'message': ''}))
@@ -399,7 +392,6 @@ SCENES = {
     'results-reduced-motion': (results, {'reduced_motion': 'reduce'}, None, True),
     'results-forced-colors': (results, {'forced_colors': 'active'}, None, True),
     'explore': (explore, {}, None, True),
-    'popups': (popups, {}, None, True),
     'location-dialog': (location_dialog, {}, None, True),
     'photo-viewer': (photo_viewer, {}, None, True),
     'shared': (shared, {}, None, True),

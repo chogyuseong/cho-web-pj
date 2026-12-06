@@ -20,7 +20,7 @@ if (!(Test-Path .env)) { Copy-Item .env.example .env }
 
 | 변수 | 용도 | 필요 조건 |
 | --- | --- | --- |
-| `NAVER_SEARCH_CLIENT_ID`, `NAVER_SEARCH_CLIENT_SECRET` | 블로그·팝업 글, '네이버에서 더 찾기'·출발지 이름 검색(추천 후보에는 쓰지 않음) | 현재 구현은 NAVER API HUB의 NAVER 검색 엔드포인트 사용. 발급 Application에서 지역·블로그 권한 활성화(이미지 검색은 2026-11-20부터 쓰지 않음) |
+| `NAVER_SEARCH_CLIENT_ID`, `NAVER_SEARCH_CLIENT_SECRET` | 블로그 글, '네이버에서 더 찾기'·출발지 이름 검색(추천 후보에는 쓰지 않음) | 현재 구현은 NAVER API HUB의 NAVER 검색 엔드포인트 사용. 발급 Application에서 지역·블로그 권한 활성화(이미지 검색은 2026-11-20부터 쓰지 않음) |
 | `NAVER_MAPS_KEY_ID`, `NAVER_MAPS_KEY` | 주소 검색, 역지오코딩, 자동차 경로 | 해당 Maps API 사용 권한 |
 | `NAVER_MAPS_JS_KEY_ID` | 브라우저 네이버 지도 | Dynamic Map 활성화 및 접속 Web 서비스 URL 등록 |
 | `TOUR_API_KEY` | 축제·행사 조회, 장소 사진·영업 안내(TourAPI), 같은 업체 확인(상가정보·인허가) | 공공데이터포털 계정의 일반 인증키(Decoding) 하나. "한국관광공사_국문 관광정보 서비스_GW", "소상공인시장진흥공단_상가(상권)정보", "행정안전부_식품_일반음식점 조회서비스", "행정안전부_식품_휴게음식점 조회서비스"를 같은 계정에서 활용신청. `%`가 들어간 Encoding 키는 인증 실패 |
@@ -55,7 +55,7 @@ if (!(Test-Path .env)) { Copy-Item .env.example .env }
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8001
 ```
 
-<http://127.0.0.1:8001>에 접속합니다. `/docs`에서 API를 확인하고 `/api/status`에서 화면이 쓰는 기능 가능 여부(지도·주소 검색·공공 장소 자료·팝업)와 색인 수를 확인합니다(공개 응답이라 LLM·임베딩 같은 내부 설정 문구는 싣지 않습니다). 종료는 `Ctrl+C`입니다. 개발 중 자동 재시작이 필요하면 서버 명령 뒤에 `--reload`를 추가하세요.
+<http://127.0.0.1:8001>에 접속합니다. `/docs`에서 API를 확인하고 `/api/status`에서 화면이 쓰는 기능 가능 여부(지도·주소 검색·공공 장소 자료)와 색인 수를 확인합니다(공개 응답이라 LLM·임베딩 같은 내부 설정 문구는 싣지 않습니다). 종료는 `Ctrl+C`입니다. 개발 중 자동 재시작이 필요하면 서버 명령 뒤에 `--reload`를 추가하세요.
 
 의미 임베딩으로 전환했다면 `EMBEDDING_MODE=real` 설정 후 위 두 색인을 다시 만들고 서버를 재시작하세요. 해시 색인과 의미 색인은 분리합니다.
 
@@ -115,7 +115,7 @@ $demo.plans | Select-Object id, finish, minutes
 
 같은 업체 확인(2026-11-20): 장소 카드의 '위치' 줄은 공공 자료 판정만 보여 줍니다(`app/place_identity.py`). 소상공인 상가정보에서 이름이 같은 업소가 200m 안에 한 곳이면 '위치 확인', 음식점·카페는 행정안전부 인허가(일반음식점·휴게음식점)에서 이름·도로명 주소가 같은 업소의 영업상태를 '영업 중'·'폐업으로 등록됨'으로 출처·조회 시점과 함께 적습니다. 인허가 API 는 한 번에 수십 초가 걸려 요청 중에는 부르지 않고 배경에서 조회해 저장해 두며, 판정이 없으면(자료에 없음·실패·키 없음·네이버 검색 장소) '네이버 지도에서 확인' 링크만 나옵니다. 조회 실패(키·권한 오류 포함)는 '자료에 없음'(`not_found`)이 아니라 `unavailable` 로 답하고 저장하지 않으며 30분 뒤 다시 조회합니다. 인허가 좌표(EPSG:5174) 변환은 `app/korea_tm.py`.
 
-팝업(2026-11-20, 네이버 검색 API 특약 2단계): `/api/popups` 는 네이버 블로그 검색 한 번의 결과를 받은 순서·건수 그대로 돌려주고, 화면은 그것을 '네이버 블로그 검색 결과' 블록으로만 보여 줍니다(`app/popup_api.py`, `static/popups.js`). 글에서 기간·장소를 읽거나 글을 고르고 다시 정렬하지 않으며 사진도 붙이지 않습니다. 코스 지도의 '팝업' 표시와 '이 장소 주변 코스 추천받기'는 검색 글과 무관한 거점 사전(`app/popup_hubs.py`, 좌표는 한국관광공사 TourAPI 로 확인해 고정)만으로 그립니다.
+팝업스토어(2026-12-06 삭제): 네이버 블로그 검색 결과는 특약상 받은 그대로 보여 줘야 해서 관계없는 글을 걸러 낼 수 없었고, 그래서 기능을 통째로 지웠습니다. 거점 사전의 좌표 35곳은 둘러보기 검색의 중심(`app/explore.py` `LANDMARKS`)으로 남겼습니다. 예전 설계는 `docs/popup-stores-spec.md`·`docs/popup-stage*.md` 에 기록으로 남아 있습니다.
 
 외부로 보내는 위치: 장소·주소 검색과 자동차 길찾기는 네이버(검색어·좌표). 구간의 「네이버 지도 길찾기」 링크를 누르면 그 구간의 출발·도착 좌표와 이름(출발지가 집일 수 있음)이 담긴 네이버 지도 주소가 새 탭에서 열립니다.
 
@@ -155,7 +155,7 @@ runtime/   실행 중 DB·캐시·색인 (Git 제외)
 docs/      설계·출처·기능별 검증 기록
 ```
 
-CSS 구성(2026-11-19 정리 뒤): 공통 테마 층은 `style.css` → (홈·피드백만) `shell.css`(예전 selle·calm·editorial·clarity) → `readability.css` → `line.css` 순서이고, 그 뒤에 화면 부품 파일 `home.css`(홈·조건·화면 전환), `results.css`(결과 화면), `place-photos.css`(사진), `plan-map.css`(지도), `popups.css`, `server-wake.css` 가 옵니다. 홈·피드백은 맨 끝에 리디자인 층 `redesign.css`(2026-11-24, !important 없이 모양만 덮음 — 머리글·하단 바·히어로·테마 카드·모서리)를 더 읽습니다. 글꼴은 `static/fonts/pretendard/`(출처·라이선스 `static/fonts/LICENSE`) — 굵기마다 전체 파일(`*.subset.woff2`)과 첫 화면용 작은 파일(`*.core.woff2`)이 있고, `line.css` 의 `core-fonts` 표시 사이 @font-face 와 작은 파일은 `scripts/build_core_fonts.py` 가 만듭니다(손으로 고치지 않음). 전체 파일은 `static/full-fonts.js` 가 모든 기능이 준비된 뒤에 받습니다(검사 `tests/test_core_fonts.py`). 공유 화면은 축제 구역용 `shared.css`, 피드백 화면은 `feedback.css` 를 더 읽습니다. 부품 규칙은 부품 파일에서만 고치고 공통 테마 파일에 다시 쓰지 않습니다(`tests/test_css_structure.py` 가 검사). 화면별 순서·정리 기록은 [docs/css-consolidation-plan-2026-11-18.md](docs/css-consolidation-plan-2026-11-18.md), CSS 를 크게 고칠 때의 전후 계산값 비교는 `tests/css_snapshot.py`.
+CSS 구성(2026-11-19 정리 뒤): 공통 테마 층은 `style.css` → (홈·피드백만) `shell.css`(예전 selle·calm·editorial·clarity) → `readability.css` → `line.css` 순서이고, 그 뒤에 화면 부품 파일 `home.css`(홈·조건·화면 전환), `results.css`(결과 화면), `place-photos.css`(사진), `plan-map.css`(지도), `server-wake.css` 가 옵니다. 홈·피드백은 맨 끝에 리디자인 층 `redesign.css`(2026-11-24, !important 없이 모양만 덮음 — 머리글·하단 바·히어로·테마 카드·모서리)를 더 읽습니다. 글꼴은 `static/fonts/pretendard/`(출처·라이선스 `static/fonts/LICENSE`) — 굵기마다 전체 파일(`*.subset.woff2`)과 첫 화면용 작은 파일(`*.core.woff2`)이 있고, `line.css` 의 `core-fonts` 표시 사이 @font-face 와 작은 파일은 `scripts/build_core_fonts.py` 가 만듭니다(손으로 고치지 않음). 전체 파일은 `static/full-fonts.js` 가 모든 기능이 준비된 뒤에 받습니다(검사 `tests/test_core_fonts.py`). 공유 화면은 축제 구역용 `shared.css`, 피드백 화면은 `feedback.css` 를 더 읽습니다. 부품 규칙은 부품 파일에서만 고치고 공통 테마 파일에 다시 쓰지 않습니다(`tests/test_css_structure.py` 가 검사). 화면별 순서·정리 기록은 [docs/css-consolidation-plan-2026-11-18.md](docs/css-consolidation-plan-2026-11-18.md), CSS 를 크게 고칠 때의 전후 계산값 비교는 `tests/css_snapshot.py`.
 
 - [API 문서(실행 서버)](http://127.0.0.1:8001/docs)
 - [(과거 방식) 장소 탐색 500곳](docs/explore-500.md)

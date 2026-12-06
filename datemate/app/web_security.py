@@ -91,7 +91,6 @@ EXPENSIVE = [
         r"^POST /api/locations/(?:search|region)$",
         r"^GET /api/explore(?:/naver)?$",
         r"^GET /api/festivals(?:/[^/]+/detail)?$",
-        r"^GET /api/popups$",
         r"^GET /api/places/[^/]+/(?:media|blogs|menu|review-facts|identity)$",
         r"^POST /api/plans/[^/]+/(?:leisure-options|alternatives|replace|transport|reorder)$",
         # 코스를 다시 계산하는 미리보기·적용(길찾기를 다시 부를 수 있음, 2026-11-24 검토 S3).

@@ -1,7 +1,7 @@
 """2026-11-25 Gemini Canvas 시안(share.gemini.google/NMTZYFdUBrws)의 남은 기능.
 
 - 비교 표 마지막 칸 '선택': 지금 코스는 '현재 보고 있는 코스', 다른 코스는 「이 코스 보기」(코스 탭과 같은 동작) — plan-evidence.js optionComparison.
-- 축제 구역 필터 탭(전체 / 축제·행사 / 팝업스토어): 팝업 구역이 있을 때만 보이고 한쪽 구역을 숨긴다 — plan-results.js 끝, redesign.css 13).
+- 축제 구역 필터 탭(전체 / 축제·행사 / 팝업스토어)은 팝업스토어 기능과 함께 2026-12-06 지웠다. 지금은 결과 화면에 팝업 흔적이 없는지 본다.
 - 일정 끝 '귀가 동선 포함' 카드: 스위치는 조건 화면의 귀가 칸을 바꾸고 다시 찾기를 안내한다(서버 재계산이라 그 자리에서 바꾸지 않음) — plan-detail.js returnHomeCard.
 (늦어짐 → 「대신 갈 곳 찾기」는 tests/test_redesign_results_ui.py 의 지각 미리 보기 테스트에 있다.)"""
 from test_functional_audit import audit_page, generate, wait_for_selected_detail  # noqa: F401  (pytest fixture)
@@ -27,31 +27,18 @@ def test_comparison_table_switches_course(audit_page):
     assert page.locator('#results .plan-option-tabs > button[data-option="2"]').get_attribute('aria-pressed') == 'true'
 
 
-def test_event_filter_tabs_show_only_with_popups_and_hide_one_side(audit_page):
+def test_results_screen_has_no_popup_store_ui(audit_page):
     page, base, errors = audit_page
     generate(page)
     wait_for_selected_detail(page)
     page.evaluate("document.getElementById('festival-section').hidden=false")
-    popup = page.evaluate("!!document.getElementById('popup-course')")
-    if popup:
-        page.evaluate("document.getElementById('popup-course').hidden=true")
-    # 팝업 구역이 없거나 숨어 있으면 탭이 없다.
-    assert page.evaluate(SHOWN, '.event-filter') == 0
-    if not popup:
-        page.evaluate("""()=>{const s=document.createElement('section');s.id='popup-course';s.className='popup-course';s.textContent='팝업 블록';
-          document.getElementById('festival-section').after(s)}""")
-    page.evaluate("document.getElementById('popup-course').hidden=false;document.getElementById('festival-results').textContent='축제 카드'")
-    tabs = page.locator('.event-filter')
-    assert tabs.is_visible() and tabs.locator('button').all_inner_texts() == ['전체', '축제·행사', '팝업스토어']
-    assert all(b['height'] >= 44 for b in tabs.locator('button').evaluate_all('l=>l.map(e=>e.getBoundingClientRect().toJSON())'))
-    tabs.get_by_role('button', name='축제·행사').click()
-    assert page.locator('#popup-course').is_hidden() and page.locator('#festival-results').is_visible()
-    assert tabs.get_by_role('button', name='축제·행사').get_attribute('aria-pressed') == 'true'
-    tabs.get_by_role('button', name='팝업스토어').click()
-    assert page.locator('#popup-course').is_visible() and page.locator('#festival-results').is_hidden()
+    for selector in ('.event-filter', '#popup-course', '#popup-jump', '.map-popup-hubs', '.popup-marker', '.popup-divicon'):
+        assert page.locator(selector).count() == 0, selector
+    assert page.evaluate("typeof PopupView==='undefined'&&typeof PopupCourse==='undefined'")
+    assert page.evaluate("[...document.scripts].every(s=>!/popups\\.js/.test(s.src))")
+    assert page.evaluate("[...document.styleSheets].every(s=>!/popups\\.css/.test(s.href||''))")
+    assert '팝업스토어' not in page.locator('body').inner_text()
     assert page.locator('#festival-title').is_visible()
-    tabs.get_by_role('button', name='전체').click()
-    assert page.locator('#popup-course').is_visible() and page.locator('#festival-results').is_visible()
 
 
 def test_return_home_card_switch_goes_to_the_condition(audit_page):

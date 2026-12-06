@@ -20,7 +20,7 @@ STATIC = ROOT / 'static'
 # 2026-11-26: tokens.css(디자인 토큰, 변수만)를 style.css 바로 뒤에 모든 화면이 읽는다.
 PAGE_STYLESHEETS = {
     'index.html': ['style.css', 'tokens.css', 'location-picker.css', 'shell.css', 'readability.css', 'line.css',
-                   'home.css', 'results.css', 'place-photos.css', 'plan-map.css', 'popups.css', 'server-wake.css', 'redesign.css'],
+                   'home.css', 'results.css', 'place-photos.css', 'plan-map.css', 'server-wake.css', 'redesign.css'],
     'feedback.html': ['style.css', 'tokens.css', 'shell.css', 'readability.css', 'feedback.css', 'line.css', 'redesign.css'],
     'feedback-admin.html': ['style.css', 'tokens.css', 'readability.css', 'feedback.css', 'line.css'],
     'shared.html': ['style.css', 'tokens.css', 'readability.css', 'line.css', 'shared.css', 'server-wake.css'],
@@ -33,7 +33,7 @@ ALLOWED_PRINT_SHARED = {'#festival-origin-note', '#festival-section', '#plan-det
 # 2026-11-19 5-7 기준 파일별 !important 개수 상한(주석 안 글자는 세지 않음). 합계 318, 정리 전 326. 늘리지 말 것.
 IMPORTANT_LIMITS = {
     'style.css': 4, 'shell.css': 32, 'readability.css': 1, 'line.css': 36, 'home.css': 76, 'results.css': 112,
-    'place-photos.css': 27, 'plan-map.css': 9, 'popups.css': 1, 'shared.css': 3, 'location-picker.css': 0, 'feedback.css': 0,
+    'place-photos.css': 27, 'plan-map.css': 9, 'shared.css': 3, 'location-picker.css': 0, 'feedback.css': 0,
     'server-wake.css': 0,
     # 리디자인 층(2026-11-24): !important 없이 뒤에 읽어 덮는다. line.css 는 휴대폰 메뉴 규칙 3개를 지워 39 → 36.
     # 2026-11-25 시안 결과 화면: results.css 장소 번호 동그라미의 !important 2개를 빼 112(색은 redesign.css 10)).

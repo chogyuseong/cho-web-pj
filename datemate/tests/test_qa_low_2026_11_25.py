@@ -348,9 +348,9 @@ def test_public_status_has_no_internal_setting_words():
     assert 'llm' not in data and 'embedding' not in data
     text = json.dumps(data, ensure_ascii=False)
     assert 'GMS' not in text and '키 없음' not in text and 'embedding' not in text
-    # 화면이 읽는 값(app.js·location-picker.js·maps.js·place-dialog.js·popups.js)과 컨테이너 점검이 읽는 색인 수는 그대로다.
+    # 화면이 읽는 값(app.js·location-picker.js·maps.js·place-dialog.js)과 컨테이너 점검이 읽는 색인 수는 그대로다.
     for field in ('region', 'themes', 'date_categories', 'map_js_key', 'geocoding_available', 'map_tile_url', 'map_tile_attribution',
-                  'popups_enabled', 'public_places_available', 'today', 'counts'):
+                  'public_places_available', 'today', 'counts'):
         assert field in data, field
     assert set(data['counts']) == {'demo', 'real'}
 

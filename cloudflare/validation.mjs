@@ -3,8 +3,6 @@
 // FEEDBACK_ADMIN_KEY (Secret) turns on the feedback admin view; DATEMATE_FEEDBACK_ENABLED
 // ("0" to switch off) hides the feedback tab and its write API.
 // SEOUL_OPEN_API_KEY (Secret) turns on live Seoul public parking counts in the parking panel.
-// DATEMATE_POPUPS_ENABLED ("0" to switch off) hides the popup browse switch and turns
-// /api/popups into 404; the two DATEMATE_IP_POPUP_SEARCHES_* values tune its own limits.
 export const OPTIONAL_CONTAINER_ENV = Object.freeze([
   "GMS_KEY", "GMS_BASE_URL", "GMS_MODEL", "EMBEDDING_MODE", "EMBEDDING_MODEL",
   "NAVER_SEARCH_CLIENT_ID", "NAVER_SEARCH_CLIENT_SECRET", "NAVER_MAPS_KEY_ID",
@@ -17,8 +15,6 @@ export const OPTIONAL_CONTAINER_ENV = Object.freeze([
   // TMAP 대중교통 비교(datemate/app/transit_compare.py). 없으면 화면에 비교 단추가 나오지 않는다.
   "TMAP_TRANSIT_APP_KEY", "DATEMATE_TMAP_TRANSIT_CALLS_PER_DAY",
   "FEEDBACK_ADMIN_KEY", "DATEMATE_FEEDBACK_ENABLED",
-  "DATEMATE_POPUPS_ENABLED", "DATEMATE_IP_POPUP_SEARCHES_PER_MINUTE",
-  "DATEMATE_IP_POPUP_SEARCHES_PER_HOUR",
 ]);
 
 export function optionalContainerEnv(source) {

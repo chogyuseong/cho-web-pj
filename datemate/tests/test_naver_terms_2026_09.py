@@ -284,7 +284,7 @@ def test_attribution_script_is_loaded_and_used():
     # 2026-11-26: 블록 머리글은 글자 출처(로고 없이), BI 로고는 블록 오른쪽 아래(naverPoweredBy).
     assert 'function naverResultBlock(' in script and "naverAttribution(kind, originalUrl, 'p', { logo: false })" in script
     assert 'function naverPoweredBy(' in script and (ROOT / 'static/brand/naver-openapi-powered.png').is_file()
-    for name in ('explore.js', 'place-blogs.js', 'popups.js', 'location-picker.js'):
+    for name in ('explore.js', 'place-blogs.js', 'location-picker.js'):
         assert 'naverResultBlock(' in (ROOT / 'static' / name).read_text('utf-8'), name
     # 주변 식당·레저·주차장은 공공 자료만 쓰므로 네이버 출처 표시가 없다.
     for name in ('meal-suggestions.js', 'leisure.js', 'parking.js'):
@@ -297,7 +297,7 @@ def test_only_display_modules_call_the_naver_search_api():
     추천 후보·주변 식당·레저·주차장·같은 업체 확인 모듈은 검색 API 주소도, 지역 검색 호출 모듈(naver_local)도 쓰지 않는다."""
     callers = {path.name for path in (ROOT / 'app').glob('*.py') if 'naverapihub.apigw.ntruss.com/search' in path.read_text('utf-8')}
     # 2026-11-26: naver_images.py(사진 없는 장소의 이미지 검색 결과를 받은 그대로 보여 줌 — 네이버 답 '선별·가공 없이 표시 가능')도 보여 주는 곳이다.
-    assert callers == {'naver_local.py', 'blog_search.py', 'popup_api.py', 'naver_images.py'}
+    assert callers == {'naver_local.py', 'blog_search.py', 'naver_images.py'}
     users = {path.name for path in (ROOT / 'app').glob('*.py') if 'naver_local' in path.read_text('utf-8') and path.name != 'naver_local.py'}
     assert users == {'explore.py', 'geocoding.py'}
     # 네이버 검색 키가 있는지(search_enabled)도 보지 않는다: 키가 있든 없든 같은 후보가 나온다.

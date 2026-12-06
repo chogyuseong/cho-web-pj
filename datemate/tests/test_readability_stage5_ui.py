@@ -1,9 +1,9 @@
 """가독성 5단계(2026-11-17): 휴대폰 코스 지도 표시의 누름 영역 44×44px.
 
-네이버 지도는 가짜 SDK(test_popup_map_ui.NAVER_STUB)라 실제 표시 DOM 이 없으므로, maps.js 가 넘긴 표시 HTML 을
+네이버 지도는 가짜 SDK(map_stubs.NAVER_STUB)라 실제 표시 DOM 이 없으므로, maps.js 가 넘긴 표시 HTML 을
 네이버처럼(왼쪽 위 = 좌표 - anchor) 지도 칸 안에 놓고 잰다. Leaflet 대체 지도는 저장소에 든 실제 Leaflet 으로 본다."""
 from test_functional_audit import audit_page, generate  # noqa: F401
-from test_popup_map_ui import LEAFLET_CAPTURE, NAVER_STUB
+from map_stubs import LEAFLET_CAPTURE, NAVER_STUB
 
 # 표시 HTML 마다: 왼쪽 위를 (x-anchor.x, y-anchor.y) 에 두고, 보이는 표시의 가운데에서 상하좌우·대각선 21px 떨어진 곳을 누르면 그 표시가 받는지,
 # 보이는 크기와 anchor 가 보이는 표시의 가운데인지 잰다. 표시끼리 겹치지 않게 한 줄에 셋씩 110×90px 간격으로 둔다.
@@ -13,7 +13,7 @@ NAVER_LAYOUT = """()=>{const host=document.querySelector('.plan-map .naver-plan-
     {icon:{content:'<span class="route-marker parking-marker">P</span>',anchor:{x:16,y:16}}},
     {icon:{content:'<span class="route-marker festival-marker">축제</span>',anchor:{x:24,y:13}}},
     {icon:{content:'<span class="route-marker festival-marker festival-marker-chosen">축제</span>',anchor:{x:24,y:13}}}];
-  const list=[...window.__naverMarkers.filter(m=>!m.removed&&!/popup-marker|festival-marker/.test(m.options.icon.content)).map(m=>m.options),...extra];
+  const list=[...window.__naverMarkers.filter(m=>!m.removed&&!/festival-marker/.test(m.options.icon.content)).map(m=>m.options),...extra];
   const box=host.getBoundingClientRect();
   return list.map((o,i)=>{const x=50+(i%3)*110,y=50+Math.floor(i/3)*90,el=document.createElement('div');el.style.cssText=`position:absolute;left:${x-o.icon.anchor.x}px;top:${y-o.icon.anchor.y}px`;
     el.innerHTML=o.icon.content;host.append(el);const mark=el.firstElementChild,r=mark.getBoundingClientRect(),cx=box.left+x,cy=box.top+y;

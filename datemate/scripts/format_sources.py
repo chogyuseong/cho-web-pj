@@ -32,7 +32,6 @@ JAVASCRIPT = [
     "planning-outcomes.js",
     "feedback.js",
     "feedback-admin.js",
-    "popups.js",
     "parking.js",
     "review-facts.js",
     "delay-check.js",

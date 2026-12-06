@@ -961,7 +961,7 @@ html body #quick-search-input, html body #quick-search-input:focus { border:0; b
 @media(prefers-reduced-motion:reduce) { #dialog.place-drawer[open] { animation:none; } }
 
 /* 작은 휴대폰(2026-11-24 사용자 피드백 '아이폰 SE 기준 글자가 너무 커요'). 900px 이하 첫 화면 제목 38px 은 320~375px 폭에서 줄의 대부분을 차지하고,
-   바로 시작 칩이 한 줄에 하나씩 쌓이며, 아래 메뉴 '장소 둘러보기'가 두 줄로 꺾였다. 389px 이하에서는 제목을 폭에 맞춰(375px ≈ 32px, 320px 28px)
+   바로 시작 칩이 한 줄에 하나씩 쌓이며, 아래 메뉴 '장소 둘러보기'가 두 줄로 넘어갔다. 389px 이하에서는 제목을 폭에 맞춰(375px ≈ 32px, 320px 28px)
    줄이고 칩 안쪽 여백을 줄여 두 개씩 놓이게, 360px 이하에서는 메뉴 글자를 한 줄로 둔다. 390px 이상의 모양은 그대로. */
 @media(max-width:389px) {
   main .romance-hero h1 { font-size:clamp(28px,8.6vw,38px); letter-spacing:-1px; }

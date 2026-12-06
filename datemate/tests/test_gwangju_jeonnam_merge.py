@@ -4,6 +4,7 @@
 '다른 시·도'로 버렸다(광주 음식점 546곳 · 카페 249곳 전부 other_region, 둘러보기 0건). 화면은 광주·전남을 따로 두고 주소의 구로 가른다."""
 
 from app import public_places, festivals, tour_places
+from public_fakes import calls, fake_public_api, tour_item
 from app.public_place_photos import area_words
 from app.regions import normalize_region, region_from_address, same_region
 from app.search_address_text import street_address
@@ -40,3 +41,26 @@ def test_address_helpers_understand_the_merged_name():
     assert area_words({"address": "전남광주통합특별시 동구 충장로1가 13"}) == "광주 동구"
     assert area_words({"address": "전남광주통합특별시 순천시 중앙로 1"}) == "전남 순천시"
     assert "전남광주통합특별시" in tour_places.region_words("전남광주통합특별시 동구 충장로1가 13", "광주")
+
+
+def test_shared_code_fetches_more_rows_so_gwangju_keeps_enough(monkeypatch):
+    """코드 12 하나로 광주·전남이 섞여 와 광주는 60건 중 25건만 남았다(2026-12-06 운영). 나눠 쓰는 코드만 세 배를 받는다."""
+    box = fake_public_api(monkeypatch)
+    box["tour"] += [
+        tour_item(i, f"광주 관광지 {i}", 35.15, 126.91, cat3="A02060500", type_id="14",
+                  address=f"전남광주통합특별시 동구 충장로 {i}")
+        for i in range(1, 41)
+    ] + [
+        tour_item(100 + i, f"전남 관광지 {i}", 34.95, 127.48, cat3="A02060500", type_id="14",
+                  address=f"전남광주통합특별시 순천시 중앙로 {i}")
+        for i in range(1, 81)
+    ]
+    found = public_places.tour_area("광주", "14")
+    assert [c["numOfRows"] for c in [p for _, p in box["calls"] if _ == "tour_area"]] == [180]
+    kept = [r for r in found["rows"] if public_places.tour_place(r, "광주")]
+    assert len(kept) == 40
+    public_places.tour_keyword("광주", "관광지")
+    assert [p["numOfRows"] for p in [p for k, p in box["calls"] if k == "tour_keyword"]] == [180]
+    # 코드를 혼자 쓰는 지역은 그대로 60건.
+    public_places.tour_area("부산", "14")
+    assert [p["numOfRows"] for k, p in box["calls"] if k == "tour_area"][-1] == 60

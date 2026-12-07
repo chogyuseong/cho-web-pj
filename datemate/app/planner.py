@@ -78,6 +78,10 @@ def candidates(c):
     if classification_first:
         rows.sort(key=lambda p: not matches_classification(p, classification_first))
     rows.sort(key=lambda p: -concept_score(p, c))
+    from .intent_discovery import stand_in_play
+
+    # 오락·놀이 테마: 분류만 오락·놀이인 시장·쇼핑몰은 실제 놀이 장소(방탈출·보드게임·볼링) 뒤로 보낸다.
+    rows.sort(key=lambda p: stand_in_play(p, c))
     from .request_intent import place_score
 
     rows.sort(key=lambda p: -place_score(p, c))

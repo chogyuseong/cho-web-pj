@@ -518,3 +518,24 @@ def test_generate_skips_play_notice_when_two_play_venues_are_reachable(api, monk
     result = generate(conditions(themes=PLAY_THEMES), naver_cache.current_owner())
     assert result['plans'], result.get('reasons')
     assert not any('방탈출' in r for r in result.get('reasons') or [])
+
+
+def test_play_theme_prefers_play_venues_over_markets(api, monkeypatch):
+    """관광공사 시장(분류는 오락·놀이)이 더 가까워도, 놀이 테마 코스의 놀이 자리는 방탈출·볼링장이 먼저다."""
+    from app.recommendation_service import generate
+    busan(api)
+    api['tour'] += [tour_item(201, '부전시장', *near(.0008), cat3='SH060200', type_id='38'),
+                    tour_item(202, '서면시장', *near(.0009), cat3='SH060200', type_id='38')]
+    api['stores'] += [store_item('G1', '서면 방탈출카페', *near(.002), code='R10404', label='방탈출카페'),
+                      store_item('G2', '서면 보드게임카페', *near(.0025), code='R10405', label='보드게임카페'),
+                      store_item('B1', '서면볼링센터', *near(.002, .001), code='R10309', label='볼링장')]
+    monkeypatch.setattr('app.catalog._places', lambda *a, **k: public_places.candidates())
+    result = generate(conditions(themes=PLAY_THEMES, priority='activity'), naver_cache.current_owner())
+    assert result['plans'], result.get('reasons')
+    names = [[p['name'] for p in plan['places']] for plan in result['plans']]
+    # 대표 코스는 놀이 장소로, 시장은 없다. 3안은 서로 다른 경험이어야 해서(app/option_diversity) 시장 코스가 하나 남을 수는 있지만
+    # 시장 두 곳으로 채운 코스(배포 전 대전역 3안)는 없다.
+    first = result['plans'][0]['places']
+    assert any(intent_discovery.is_play(p) for p in first) and not any('시장' in p['name'] for p in first), names
+    assert sum(any('시장' in n for n in course) for course in names) <= 1, names
+    assert all(sum('시장' in n for n in course) <= 1 for course in names), names

@@ -72,6 +72,13 @@ def fit_score(plan, c):
         )
     else:
         value += sum(concept)
+    from .intent_discovery import is_play, stand_in_play
+
+    if "오락·놀이" in c.themes:
+        # 놀이 테마: 실제 놀이 장소가 든 코스를 앞에, 분류만 오락·놀이인 시장·쇼핑은 놀이 자리로 치지 않는다.
+        value += any(is_play(p) for p in plan["places"]) - sum(
+            stand_in_play(p, c) for p in plan["places"]
+        )
     if c.trust_mode == "discovery":
         value += sum(p["id"].startswith("discovered:") for p in plan["places"])
     if c.trust_mode == "balanced":

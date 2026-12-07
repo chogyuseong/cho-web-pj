@@ -87,6 +87,16 @@ def is_play(place):
     return any(matches(place, k) for k in PLAY_KINDS)
 
 
+def stand_in_play(place, c):
+    """오락·놀이 테마를 골랐을 때, 분류만 오락·놀이이고 실제 놀이 장소는 아닌 곳(시장·백화점 등 쇼핑)인지."""
+    return (
+        "오락·놀이" in c.themes
+        and place.get("category") == "오락·놀이"
+        and not place.get("meal")
+        and not is_play(place)
+    )
+
+
 def play_notice(c, n):
     """놀이 장소가 모자라 다른 장소로 채웠다는 결과 안내 한 줄."""
     name = (c.area_center or c.origin).name

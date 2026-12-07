@@ -33,7 +33,10 @@ main 브랜치 보호(2026-12-06부터): main 에 직접 push 할 수 없습니�
      방탈출·보드게임(game)·볼링(bowling)도 찾고(app/intent_discovery.THEME_KINDS, 놀이 장소 수는 request_intent.matches 로 셈),
      그래도 닿는 곳이 2곳 미만이면 결과 위에 '○○ 근처에서 방탈출·보드게임·볼링장을 n곳밖에 찾지 못해 다른 장소로 채웠어요.'
      설계 docs/superpowers/specs/2026-12-07-indoor-play-discovery-design.md.
-     남은 것: 대전역 3안 중 2안은 여전히 시장(대전 중앙시장·역전시장)을 '오락·놀이' 자리로 고름 — 분류·순위 문제, 필요하면 따로.
+     [브랜치 feat/play-venue-priority] 대전역 3안 중 2안이 시장을 '오락·놀이' 자리로 고르던 것: 쇼핑(시장·백화점 등)은 쇼핑 테마가 없어
+     오락·놀이로 분류됨(app/public_places._T_SHOP). 사용자가 A(순위만) 고름 — 분류는 그대로, 오락·놀이 테마일 때 planner.candidates 정렬과
+     preferences.fit_score 에서 실제 놀이 장소를 앞에(intent_discovery.stand_in_play). 3안은 서로 다른 경험이어야 해서(option_diversity)
+     시장 코스가 하나 남을 수는 있음(테스트 test_play_theme_prefers_play_venues_over_markets).
   배포 주의: wrangler deploy 전에 Docker Desktop 이 켜져 있어야 함(`open -a Docker` 뒤 `docker info`). 120차도 첫 시도는 Docker 꺼짐으로 실패.
   CI 주의: 화면 소스(주석 포함)에 새 한글 글자를 쓰면 test_core_fonts 의 core 글꼴 검사에 걸린다(PR #3 에서 '꺾' 하나로 실패).
     새 글자를 꼭 써야 하면 python scripts/build_core_fonts.py 로 woff2·line.css 를 다시 만들어 함께 커밋.

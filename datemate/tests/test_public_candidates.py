@@ -456,3 +456,38 @@ def test_listed_tour_restaurant_shows_its_menu_text(api):
     other = public_places.tour_place(public_places._tour_row(tour_item(57, '서면 빵집', 35.16, 129.06)), '부산')
     api['detail']['57'] = dict(opentimefood='08:00~20:00', restdatefood='')
     assert 'tour_menu' not in restaurant_menu(other)
+
+
+# ---------------------------------------------------------------- 실내 놀이 테마(2026-12-07)
+
+PLAY_THEMES = ['오락·놀이', '레저·활동', '카페·미식']
+
+
+def play_area(box, monkeypatch):
+    """놀이 가게는 상가정보에만 있고, 카탈로그의 '오락·놀이'는 시장 두 곳(놀이 장소가 아님)뿐인 동네."""
+    busan(box)
+    box['stores'] += [store_item('G1', '서면 방탈출카페', *near(.002), code='R10404', label='방탈출카페'),
+                      store_item('B1', '서면볼링센터', *near(.002, .001), code='R10309', label='볼링장')]
+
+    def market(pid, dlat):
+        return dict(id=pid, name=pid, region='부산', lat=BUJEON['lat'] + dlat, lon=BUJEON['lon'], category='오락·놀이', meal=False, tags=[])
+
+    rows = [market('부전시장', .001), market('서면시장', .002)]
+    monkeypatch.setattr('app.catalog._places', lambda *a, **k: rows + public_places.candidates())
+
+
+def test_play_theme_searches_game_and_bowling_stores(api, monkeypatch):
+    play_area(api, monkeypatch)
+    assert intent_discovery.play_count(conditions(themes=PLAY_THEMES)) == 0
+    result = intent_discovery.discover_requested_places(conditions(themes=PLAY_THEMES))
+    names = {p['name'] for p in public_places.candidates()}
+    assert {'game', 'bowling'} <= set(result['store_kinds'])
+    assert {'서면 방탈출카페', '서면볼링센터'} <= names
+    assert intent_discovery.play_count(conditions(themes=PLAY_THEMES)) == 2
+
+
+def test_play_theme_skipped_without_play_theme(api, monkeypatch):
+    play_area(api, monkeypatch)
+    result = intent_discovery.discover_requested_places(conditions(themes=['카페·미식', '문화·예술']))
+    assert not {'game', 'bowling'} & set(result['store_kinds'] or [])
+    assert '서면 방탈출카페' not in {p['name'] for p in public_places.candidates()}

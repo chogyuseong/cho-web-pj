@@ -38,6 +38,10 @@ KIND_LABELS = {
     "workshop": "체험·제작",
 }
 MIN_PER_KIND = 2
+# 고른 테마에 맞춰 함께 보충하는 활동(직접 요청이 아니라 필수 조건은 아니다). '오락·놀이' 분류에는 시장 같은 곳도 들어 있어,
+# 놀이 장소 수는 분류 이름이 아니라 실제 놀이 활동(request_intent.matches)으로 센다.
+THEME_KINDS = {"오락·놀이": ("game", "bowling")}
+PLAY_KINDS = ("game", "bowling")
 # 사용자가 직접 요청한 활동은 종류마다 이만큼까지 상가정보에서 고른다(기본 보충은 public_places.STORE_CAPS).
 REQUEST_CAP = 8
 # 관광공사·상가정보를 받는 반경 상한(km). 자동차 구간 제한이 길어도 이보다 넓게 받지 않는다.
@@ -70,7 +74,26 @@ def supply_gaps(c):
         gaps.append("meal")
     if sum(n >= MIN_PER_KIND for k, n in supply.items() if k != "meal") < 2:
         gaps += [k for k, label in KIND_LABELS.items() if supply[label] < MIN_PER_KIND]
+    for theme in c.themes:
+        kinds = THEME_KINDS.get(theme, ())
+        if kinds and play_count(c, rows) < MIN_PER_KIND:
+            gaps += [k for k in kinds if k not in gaps]
     return gaps, dict(supply), ids
+
+
+def is_play(place):
+    from .request_intent import matches
+
+    return any(matches(place, k) for k in PLAY_KINDS)
+
+
+def play_count(c, rows=None):
+    """출발지에서 닿는 방탈출·보드게임·볼링 장소 수."""
+    if rows is None:
+        from .catalog import places
+
+        rows = places("real", c.visit_date)
+    return sum(same_region(p, c.region) and nearby(p, c) and is_play(p) for p in rows)
 
 
 SPORT_KEYS = set(sports.KEYS)
@@ -243,6 +266,8 @@ def discover_requested_places(c):
     # 2) 소상공인 상가정보: 카탈로그와 관광공사 항목으로도 모자란 종류만 채운다(사진·영업시간·평판이 없는 자료라 마지막에 쓴다).
     #    종류마다 지점 표기가 없는 곳 먼저, 가까운 순으로 몇 곳.
     def short(key):
+        if supplement and key in PLAY_KINDS:
+            return sum(matches(p, key) for p in have_rows + found if nearby(p, c)) < MIN_PER_KIND
         if supplement:
             return have(key) < MIN_PER_KIND
         return sum(matches(p, key) for p in have_rows + found) < MIN_PER_KIND

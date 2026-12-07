@@ -21,8 +21,8 @@ main 브랜치 보호(2026-12-06부터): main 에 직접 push 할 수 없습니�
     - 375px: 첫 화면 제목 32.25px, 강릉 카드·칩 새 문구, 귀가지 칸은 토글을 켜야 보임.
   · 되돌리는 법: npx wrangler rollback 0c0c4b04(118차).
 
-다음에 이어서 할 일(2026-12-07 122차 배포 뒤, Mac):
-  운영 = 122차(아래), main 과 운영의 앱 코드 같음. 계획 1·2, 운영 피드백 4건, ④ 실내 놀이 후보 모두 반영 끝. 급한 할 일 없음.
+다음에 이어서 할 일(2026-12-07 123차 배포 뒤, Mac):
+  운영 = 123차(아래), main 과 운영의 앱 코드 같음. 계획 1·2, 운영 피드백 4건, ④ 실내 놀이 후보·놀이 장소 우선 모두 반영 끝. 새 피드백 없음(사용자 확인). 급한 할 일 없음.
   ① 사용자가 할 일(급하지 않음): 피드백 관리자 키 교체 `npx wrangler secret put FEEDBACK_ADMIN_KEY`(키가 대화 기록에 남음),
      Cloudflare 대시보드의 DATEMATE_POPUPS_ENABLED·DATEMATE_IP_POPUP_SEARCHES_* 변수 삭제(지금은 넘기지 않아 무해),
      /feedback/admin 에서 반영한 피드백 4건(활동 테마·색감 포함) 처리 표시.
@@ -38,13 +38,21 @@ main 브랜치 보호(2026-12-06부터): main 에 직접 push 할 수 없습니�
      방탈출·보드게임(game)·볼링(bowling)도 찾고(app/intent_discovery.THEME_KINDS, 놀이 장소 수는 request_intent.matches 로 셈),
      그래도 닿는 곳이 2곳 미만이면 결과 위에 '○○ 근처에서 방탈출·보드게임·볼링장을 n곳밖에 찾지 못해 다른 장소로 채웠어요.'
      설계 docs/superpowers/specs/2026-12-07-indoor-play-discovery-design.md.
-     [브랜치 feat/play-venue-priority] 대전역 3안 중 2안이 시장을 '오락·놀이' 자리로 고르던 것: 쇼핑(시장·백화점 등)은 쇼핑 테마가 없어
+     [완료 — PR #12, 123차 배포] 대전역 3안 중 2안이 시장을 '오락·놀이' 자리로 고르던 것: 쇼핑(시장·백화점 등)은 쇼핑 테마가 없어
      오락·놀이로 분류됨(app/public_places._T_SHOP). 사용자가 A(순위만) 고름 — 분류는 그대로, 오락·놀이 테마일 때 planner.candidates 정렬과
      preferences.fit_score 에서 실제 놀이 장소를 앞에(intent_discovery.stand_in_play). 3안은 서로 다른 경험이어야 해서(option_diversity)
      시장 코스가 하나 남을 수는 있음(테스트 test_play_theme_prefers_play_venues_over_markets).
   배포 주의: wrangler deploy 전에 Docker Desktop 이 켜져 있어야 함(`open -a Docker` 뒤 `docker info`). 120차도 첫 시도는 Docker 꺼짐으로 실패.
   CI 주의: 화면 소스(주석 포함)에 새 한글 글자를 쓰면 test_core_fonts 의 core 글꼴 검사에 걸린다(PR #3 에서 '꺾' 하나로 실패).
     새 글자를 꼭 써야 하면 python scripts/build_core_fonts.py 로 woff2·line.css 를 다시 만들어 함께 커밋.
+
+123번째 배포(2026-12-07 Mac, main 45c9b31 = PR #12 병합, Version f123d0fe-a0c6-43a8-8bc3-f310fed21ad6):
+  · 바뀐 것: 오락·놀이 테마일 때 실제 놀이 장소를 시장·쇼핑보다 먼저(planner.candidates 정렬·preferences.fit_score). DB 변경 없음.
+  · 운영 확인(배포 직후 /api/plans, 실내 놀이 카드 조건, 2026-12-13):
+    - 대전역: 봐라봐라만화방+탑스테이볼링센터+백천집 / 보드게임카페레드버튼대전은행동+핀플레이+아저씨돈까스 / 탑스테이볼링센터+보드막보드카페+아저씨돈까스
+      — 시장 0곳(122차는 3안 중 2안에 시장).
+    - 강남역: 슈터스클럽·캣툰·보드게임카페레드버튼 등 3안(122차와 같음).
+  · 되돌리는 법: npx wrangler rollback 16ae8511(122차). DB 변경 없음.
 
 122번째 배포(2026-12-07 Mac, main d40b5eb = PR #10 병합, Version 16ae8511-1559-4232-a390-e7e2e1e98a9b):
   · 바뀐 것: 실내 놀이 테마 보충 검색(game·bowling)과 놀이 장소 2곳 미만 안내(위 ④). DB 마이그레이션 없음.

@@ -21,18 +21,17 @@ main 브랜치 보호(2026-12-06부터): main 에 직접 push 할 수 없습니�
     - 375px: 첫 화면 제목 32.25px, 강릉 카드·칩 새 문구, 귀가지 칸은 토글을 켜야 보임.
   · 되돌리는 법: npx wrangler rollback 0c0c4b04(118차).
 
-다음에 이어서 할 일(2026-12-07 123차 배포 뒤, Mac):
-  운영 = 123차(아래), main 과 운영의 앱 코드 같음. 계획 1·2, 운영 피드백 4건, ④ 실내 놀이 후보·놀이 장소 우선 모두 반영 끝. 새 피드백 없음(사용자 확인). 급한 할 일 없음.
+다음에 이어서 할 일(2026-12-07 124차 배포 뒤, Mac):
+  운영 = 124차(아래), main 과 운영의 앱 코드 같음. 계획 1·2, 운영 피드백 4건, ③ 카드 색, ④ 실내 놀이 후보·놀이 장소 우선 모두 반영 끝. 새 피드백 없음(사용자 확인). 급한 할 일 없음.
   ① 사용자가 할 일(급하지 않음): 피드백 관리자 키 교체 `npx wrangler secret put FEEDBACK_ADMIN_KEY`(키가 대화 기록에 남음),
      Cloudflare 대시보드의 DATEMATE_POPUPS_ENABLED·DATEMATE_IP_POPUP_SEARCHES_* 변수 삭제(지금은 넘기지 않아 무해),
      /feedback/admin 에서 반영한 피드백 4건(활동 테마·색감 포함) 처리 표시.
   ② 광주 둘러보기 '전체'가 새 결과(25곳보다 많이)로 바뀌었는지 한 번 확인(120차 전 캐시는 2026-12-06 16:22 UTC 만료).
-  ③ [브랜치 feat/card-tones, 2026-12-07 — 아직 배포 전] 카드 색 겹침: 실내 놀이·가을(amber), 비 오는 날 실내·여름(ocean)이 같은 달에 같은 색이었음.
+  ③ [완료 — PR #14, 124차 배포] [2026-12-07] 카드 색 겹침: 실내 놀이·가을(amber), 비 오는 날 실내·여름(ocean)이 같은 달에 같은 색이었음.
      새 tone 셋(static/redesign.css): rain(실내, 회청→하늘) · arcade(실내 놀이, 파랑→분홍) · frost(겨울, 하늘→인디고 — arcade 를 넣자 겨울 aurora 와
      비슷해져 사용자가 C '겨울 카드 색을 바꾸기' 고름). aurora 규칙은 남아 있으나 지금 쓰는 카드 없음.
      흰 글자 대비(Python 계산, 테스트와 같은 식): rain 최저 5.93 · arcade 배지 5.58 · frost 배지 4.94(모두 4.5 이상). 브라우저 대비 시험은 CI.
      로컬 화면(1440px, 시계 고정 4·7·10·12월)으로 겹침 없음 확인. 테스트 tests/test_card_tones.py(같은 달 카드끼리 tone 다름, 브라우저 없이).
-     배포 뒤 운영 첫 화면 12월 카드 색 확인할 것.
   ④ [완료 — PR #10, 122차 배포] [2026-12-07] 실내 놀이 후보 — 운영 재현(대전역)에서 '오락·놀이' 자리가 전통시장 2곳뿐이었음.
      원인: 테마만 고르면 보충 검색이 기본 종류(카페·문화·산책·공방)만 찾음. 고침: 테마에 오락·놀이가 있으면 상가정보에서
      방탈출·보드게임(game)·볼링(bowling)도 찾고(app/intent_discovery.THEME_KINDS, 놀이 장소 수는 request_intent.matches 로 셈),
@@ -45,6 +44,12 @@ main 브랜치 보호(2026-12-06부터): main 에 직접 push 할 수 없습니�
   배포 주의: wrangler deploy 전에 Docker Desktop 이 켜져 있어야 함(`open -a Docker` 뒤 `docker info`). 120차도 첫 시도는 Docker 꺼짐으로 실패.
   CI 주의: 화면 소스(주석 포함)에 새 한글 글자를 쓰면 test_core_fonts 의 core 글꼴 검사에 걸린다(PR #3 에서 '꺾' 하나로 실패).
     새 글자를 꼭 써야 하면 python scripts/build_core_fonts.py 로 woff2·line.css 를 다시 만들어 함께 커밋.
+
+124번째 배포(2026-12-07 Mac, main 8527eba = PR #14 병합, Version 59330adb-6ac1-4b60-9256-da5a251175a7):
+  · 바뀐 것: 테마 카드 색(위 ③) — static/redesign.css·theme-cards.js 만. 앱 서버 코드·DB 그대로.
+  · 운영 확인(Playwright chromium 1440px, 배포 직후): 12월 첫 화면 카드 tone = frost·rain·sunset·forest·arcade·dusk·berry·lagoon(겹침 없음),
+    시계 10월 고정 = amber(가을)·rain·…·arcade(겹침 없음). 계산값 --tone-from 이 새 CSS 와 같음(frost #075985, arcade #1E40AF, rain #334155).
+  · 되돌리는 법: npx wrangler rollback f123d0fe(123차). DB 변경 없음.
 
 123번째 배포(2026-12-07 Mac, main 45c9b31 = PR #12 병합, Version f123d0fe-a0c6-43a8-8bc3-f310fed21ad6):
   · 바뀐 것: 오락·놀이 테마일 때 실제 놀이 장소를 시장·쇼핑보다 먼저(planner.candidates 정렬·preferences.fit_score). DB 변경 없음.

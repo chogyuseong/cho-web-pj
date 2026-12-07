@@ -125,7 +125,8 @@ def versioned_page(name):
         version = hashlib.sha256(path.read_bytes()).hexdigest()[:12]
         return url + "?v=" + version
 
-    return re.sub(r'(/static/[^\s"\'<>?]+\.(?:js|css))', versioned, html)
+    # 글꼴 preload 도(2026-12-07): CSS 사본의 글꼴 url 과 같은 ?v= 라 한 번만 받고 1년 캐시된다(build-edge-pages.mjs versionFonts).
+    return re.sub(r'(/static/[^\s"\'<>?]+\.(?:js|css|woff2))', versioned, html)
 
 
 # 첫 화면 head 의 canonical·og:url·og:image(2026-11-25 운영 QA-08)와 공유 화면의 og:image(링크 미리보기, 2026-11-27). 절대 주소는 robots.txt·sitemap.xml(app/search_robots.py)처럼

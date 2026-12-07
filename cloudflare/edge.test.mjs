@@ -311,18 +311,28 @@ test("static files: immutable only when ?v= is the content hash the built pages 
   assert.equal(cssHit.headers.get("content-type"), "text/css");
   assert.equal(cssHit.headers.get("cache-control"), "public, max-age=31536000, immutable");
   assert.equal((await run("/static/redesign.css?v=" + css[1])).response.headers.get("cache-control"), "public, max-age=0, must-revalidate");
-  // Fonts and images are not versioned by the pages, so they always revalidate.
-  const font = (await run("/static/fonts/pretendard/Pretendard-Regular.subset.woff2?v=" + versioned[1])).response;
-  assert.equal(font.headers.get("cache-control"), "public, max-age=0, must-revalidate");
-  // 2026-11-28 perf/font-loading: 첫 화면·공유 화면이 미리 받는 글꼴은 작은 core 파일 하나뿐이다(전체 파일은 static/full-fonts.js 가 나중에).
-  // core 파일도 글꼴이라 주소에 ?v= 가 없고 늘 다시 확인한다.
-  for (const route of ["/", "/shared"]) {
-    assert.ok(PAGES[route].includes('<link rel="preload" href="/static/fonts/pretendard/Pretendard-Regular.core.woff2" as="font" type="font/woff2" crossorigin>'), route);
-    assert.doesNotMatch(PAGES[route], /rel="preload"[^>]*\.subset\.woff2/, route);
-  }
+  // 2026-12-07 perf/font-immutable: 글꼴도 내용 해시가 맞으면 1년 캐시. CSS 사본의 글꼴 주소는 페이지 목록의 'static-versions' 에 있다.
+  // 틀린 해시·해시 없음은 전처럼 늘 다시 확인한다.
+  const fonts = PAGES["static-versions"].split("\n");
+  assert.equal(fonts.length, 8);
   for (const weight of ["Regular", "SemiBold", "Bold", "ExtraBold"]) {
-    const core = (await run(`/static/fonts/pretendard/Pretendard-${weight}.core.woff2`)).response;
-    assert.equal(core.status, 200, weight);
-    assert.equal(core.headers.get("cache-control"), "public, max-age=0, must-revalidate", weight);
+    for (const kind of ["core", "subset"]) {
+      const url = fonts.find((found) => found.startsWith(`/static/fonts/pretendard/Pretendard-${weight}.${kind}.woff2?v=`));
+      assert.ok(url, `${weight}.${kind}`);
+      const hit = (await run(url)).response;
+      assert.equal(hit.status, 200, url);
+      assert.equal(hit.headers.get("cache-control"), "public, max-age=31536000, immutable", url);
+      const bare = url.split("?")[0];
+      for (const suffix of ["", "?v=" + versioned[1]]) {
+        assert.equal((await run(bare + suffix)).response.headers.get("cache-control"), "public, max-age=0, must-revalidate", bare + suffix);
+      }
+    }
+  }
+  // 2026-11-28 perf/font-loading: 첫 화면·공유 화면이 미리 받는 글꼴은 작은 core 파일 하나뿐이다(전체 파일은 static/full-fonts.js 가 나중에).
+  // 그 주소는 CSS 사본의 글꼴 주소와 같다(?v= 까지 — 다르면 같은 글꼴을 두 번 받는다).
+  const regular = fonts.find((found) => found.includes("Regular.core"));
+  for (const route of ["/", "/shared"]) {
+    assert.ok(PAGES[route].includes(`<link rel="preload" href="${regular}" as="font" type="font/woff2" crossorigin>`), route);
+    assert.doesNotMatch(PAGES[route], /rel="preload"[^>]*\.subset\.woff2/, route);
   }
 });

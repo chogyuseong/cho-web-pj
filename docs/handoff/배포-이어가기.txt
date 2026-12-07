@@ -45,6 +45,16 @@ main 브랜치 보호(2026-12-06부터): main 에 직접 push 할 수 없습니�
   CI 주의: 화면 소스(주석 포함)에 새 한글 글자를 쓰면 test_core_fonts 의 core 글꼴 검사에 걸린다(PR #3 에서 '꺾' 하나로 실패).
     새 글자를 꼭 써야 하면 python scripts/build_core_fonts.py 로 woff2·line.css 를 다시 만들어 함께 커밋.
 
+브랜치 perf/font-immutable(2026-12-07, Mac — 글꼴 주소에도 내용 해시, 1년 캐시):
+  · 문제: CSS 안 글꼴 url(…)·첫 화면 preload 에 ?v= 가 없어 글꼴 8개가 max-age=0 — 다시 방문할 때마다 서버에 다시 물음(304, 느린 회선에서 왕복만큼 늦음).
+  · 바뀐 것: cloudflare/build-edge-pages.mjs versionFonts — CSS 사본(static/min/*.css)의 글꼴 url 에 그 파일의 sha256 앞 12자.
+    versionedPage(엣지)·static_pages.versioned_page(서버) 정규식에 woff2 — preload 도 같은 주소(다르면 두 번 받음).
+    엣지 버전 목록(edge.mjs assetVersions)은 페이지 주소만 읽어, 페이지 목록에 경로가 아닌 'static-versions' 항목(사본 안 글꼴 주소 8줄)을 더함.
+    서버(web_security.py)는 원래 파일 해시를 직접 확인해 손댈 것 없음.
+  · 테스트: tests/test_font_versions.py(새 3), edge.test.mjs 글꼴 캐시(예전 '글꼴은 늘 다시 확인' → 해시 맞으면 immutable),
+    test_css_strip 규칙 비교(글꼴 ?v= 만 빼고 같음 + 8개 붙음), test_core_fonts 글꼴 이름 비교에서 ?v= 뺌.
+    Chromium 전체 1,731 통과, 실패는 Chromium 전용 test_core_fonts 3건(main 에서도 같음). npm run test:security 27 통과.
+
 125번째 배포(2026-12-07 Mac, main 2bf0da6 = PR #16 병합, Version 19add158-f661-468e-af5f-df81a0d778bd):
   · 바뀐 것: 첫 묶음 태그에 fetchpriority="high"(아래 브랜치). DB 변경 없음.
   · 운영 확인: / 의 태그 = bundles/index.js?v=… defer fetchpriority="high", bundles/index-2.js?v=… defer(그대로).

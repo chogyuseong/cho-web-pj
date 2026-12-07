@@ -149,9 +149,14 @@ def test_stripped_copies_have_the_same_rules_as_the_sources_in_the_browser(brows
         copies.append(copy)
     got_originals = browser_rules(browser, originals)
     got_copies = browser_rules(browser, copies)
+    # 사본은 글꼴 url 에 내용 해시(?v=)가 붙는다(2026-12-07, build-edge-pages.mjs versionFonts) — 그것만 빼면 같다.
+    font_version = re.compile(r"(\.woff2)\?v=[0-9a-f]{12}")
+    versioned = 0
     for name, a, b in zip(SOURCES, got_originals, got_copies):
         assert len(a) > 0, name
-        assert a == b, name
+        versioned += sum(len(font_version.findall(rule)) for rule in b)
+        assert a == [font_version.sub(r"\1", rule) for rule in b], name
+    assert versioned == 8
 
 
 def test_edge_cases_keep_the_same_rules_in_the_browser(browser):

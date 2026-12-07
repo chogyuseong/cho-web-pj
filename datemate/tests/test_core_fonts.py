@@ -412,7 +412,7 @@ def test_first_screen_needs_only_core_and_does_not_change_when_full_fonts_take_o
         page.wait_for_function("() => DatemateFullFonts.state === 'loading'")
         settle(page)
         # 붙잡힌 요청은 스크립트가 보낸 첫 굵기 하나뿐이다: 첫 화면 글자는 모두 core 에 있어 CSS 가 전체 파일을 부르지 않았다.
-        assert [route.request.url.rsplit("/", 1)[-1] for route in held] == [
+        assert [route.request.url.split("?")[0].rsplit("/", 1)[-1] for route in held] == [
             "Pretendard-Regular.subset.woff2"
         ]
         states = page.evaluate(FONT_STATES)
@@ -450,7 +450,7 @@ def test_shared_page_text_is_in_core_and_full_fonts_follow_after_load(site):
         page.goto(base + "/shared#none", wait_until="domcontentloaded")
         page.wait_for_function("() => DatemateFullFonts.state === 'loading'")
         settle(page)
-        assert [route.request.url.rsplit("/", 1)[-1] for route in held] == [
+        assert [route.request.url.split("?")[0].rsplit("/", 1)[-1] for route in held] == [
             "Pretendard-Regular.subset.woff2"
         ]
         states = page.evaluate(FONT_STATES)
@@ -495,7 +495,7 @@ def css_only_page(browser, base):
     page.on(
         "request",
         lambda request: (
-            ".subset.woff2" in request.url and requested.append(request.url.rsplit("/", 1)[-1])
+            ".subset.woff2" in request.url and requested.append(request.url.split("?")[0].rsplit("/", 1)[-1])
         ),
     )
     page.goto(base + "/feedback", wait_until="load")

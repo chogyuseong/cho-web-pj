@@ -45,6 +45,16 @@ main 브랜치 보호(2026-12-06부터): main 에 직접 push 할 수 없습니�
   CI 주의: 화면 소스(주석 포함)에 새 한글 글자를 쓰면 test_core_fonts 의 core 글꼴 검사에 걸린다(PR #3 에서 '꺾' 하나로 실패).
     새 글자를 꼭 써야 하면 python scripts/build_core_fonts.py 로 woff2·line.css 를 다시 만들어 함께 커밋.
 
+브랜치 perf/script-fetchpriority(2026-12-07, Mac — 첫 묶음을 글꼴보다 먼저 받기):
+  · 측정(js_split_measure.py, 운영, 느린 조건, 5회 중앙값, DATEMATE_BROWSER_CHANNEL=chromium): 124차 DCL 3,257 · ready 4,084 · later:ready 4,438 · FCP 1,692 · CLS 0.0002.
+    첫 묶음 index.js(66KB)가 3.1초에야 도착 — defer 스크립트는 Chrome 에서 Low 우선순위라 core 글꼴 4개(329KB, High)가 회선을 먼저 씀.
+  · 실험(운영 HTML 을 Playwright route 로 받아 태그만 바꿈, A/B 같은 경로): fetchpriority="high" 를 붙이면 DCL 3,350 → 2,374(−29%), ready 4,202 → 3,343(−20%),
+    later:ready 4,475 → 4,438(같음), FCP 1,728 → 1,848(+120ms), 본문 글꼴 도착 1,999 → 2,620(+0.6초, 대체 글꼴 크기 맞춤이 있어 CLS 0.0002 그대로). 사용자 승인.
+  · 바뀐 것: app/static_pages.bundled_page·cloudflare/build-edge-pages.mjs bundledPage — 페이지의 첫 묶음 태그에만 fetchpriority="high"(나중 묶음 index-2 는 그대로).
+    테스트: test_first_bundle_is_fetched_ahead_of_the_fonts(새), test_page_loads_its_bundles_in_source_order·edge.test.mjs 태그 기대값 고침.
+  · 이 Mac 에서 브라우저 테스트: DATEMATE_BROWSER_CHANNEL=chromium 이면 msedge 없이 돈다(설치된 Playwright chromium). 전체 1,725 통과.
+    Chromium 에서만 실패: test_core_fonts 3건(main 에서도 같음 — 렌더링 차이), test_readability_and_controls 간헐(main 에서도 8번 중 2번, 비교 표 포커스).
+
 124번째 배포(2026-12-07 Mac, main 8527eba = PR #14 병합, Version 59330adb-6ac1-4b60-9256-da5a251175a7):
   · 바뀐 것: 테마 카드 색(위 ③) — static/redesign.css·theme-cards.js 만. 앱 서버 코드·DB 그대로.
   · 운영 확인(Playwright chromium 1440px, 배포 직후): 12월 첫 화면 카드 tone = frost·rain·sunset·forest·arcade·dusk·berry·lagoon(겹침 없음),

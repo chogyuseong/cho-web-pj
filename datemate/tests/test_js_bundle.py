@@ -144,7 +144,8 @@ def test_page_loads_its_bundles_in_source_order(page, route, bundles):
         assert text == static_pages.bundle_header(names) + body
         subprocess.run([NODE, "--check", str(path)], check=True)
         version = static_pages.file_version(f"/static/bundles/{bundle}")
-        tags.append(f'<script src="/static/bundles/{bundle}?v={version}" defer>')
+        priority = "" if tags else ' fetchpriority="high"'  # 첫 묶음만(2026-12-07)
+        tags.append(f'<script src="/static/bundles/{bundle}?v={version}" defer{priority}>')
     with TestClient(app) as client:
         html = client.get(route).text
         assert re.findall(r"<script\b[^>]*>", html) == tags
@@ -222,3 +223,27 @@ def test_bundles_are_not_committed():
     if ignored.returncode == 128:
         pytest.skip("not a git checkout")
     assert ignored.returncode == 0
+
+
+def test_first_bundle_is_fetched_ahead_of_the_fonts(tmp_path, monkeypatch):
+    """첫 묶음만 fetchpriority="high"(2026-12-07): defer 스크립트는 Chrome 에서 낮은 우선순위라 첫 화면 글꼴(core 4개 329KB)에 회선을
+    내주어 느린 휴대폰에서 3.3초에야 도착했다. 높이면 운영 측정 DCL 3.35 → 2.37초. 나중 묶음(template 안)은 그대로 둔다."""
+    static = tmp_path / "static"
+    static.mkdir()
+    for name in "abcd":
+        (static / f"{name}.js").write_text(f"window.{name}=1\n", encoding="utf-8")
+    first = '<script src="/static/a.js" defer></script>\n<script src="/static/b.js" defer></script>'
+    later = '<script src="/static/c.js" defer></script>\n<script src="/static/d.js" defer></script>'
+    (static / "index.html").write_text(
+        f'<!doctype html><title>t</title>{first}\n<template id="later-scripts">{later}</template>\n',
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(static_pages, "ROOT", tmp_path)
+    node_module("console.log(JSON.stringify(build.writeBundles(ROOT)));", tmp_path)
+    edge = node_module('console.log(JSON.stringify(build.versionedPage("index.html", ROOT)));', tmp_path)
+    page = static_pages.versioned_page("index.html")
+    assert page == edge
+    tags = re.findall(r"<script [^>]*>", page)
+    assert len(tags) == 2, tags
+    assert 'bundles/index.js?v=' in tags[0] and 'fetchpriority="high"' in tags[0]
+    assert 'bundles/index-2.js?v=' in tags[1] and 'fetchpriority' not in tags[1]

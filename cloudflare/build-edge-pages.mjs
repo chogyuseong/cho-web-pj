@@ -136,12 +136,14 @@ export function writeBundles(root = DATEMATE_ROOT) {
 
 // 디스크의 묶음 머리가 지금 원본과 같을 때만 그 덩어리를 묶음 태그 하나로 바꾼다.
 export function bundledPage(name, html, root = DATEMATE_ROOT) {
-  for (const bundle of pageBundles(name, html)) {
+  for (const [index, bundle] of pageBundles(name, html).entries()) {
     const header = bundleHeader(bundle.names, root);
     const file = path.join(root, "static", ...bundle.file.split("/"));
     if (!header || !existsSync(file)) continue;
     if (!readFileSync(file).subarray(0, Buffer.byteLength(header)).equals(Buffer.from(header))) continue;
-    html = html.replace(bundle.tag, `<script src="/static/${bundle.file}" defer></script>`);
+    // 첫 묶음만 글꼴보다 먼저 받는다(app/static_pages.bundled_page 와 같게).
+    const priority = index ? "" : ' fetchpriority="high"';
+    html = html.replace(bundle.tag, `<script src="/static/${bundle.file}" defer${priority}></script>`);
   }
   return html;
 }

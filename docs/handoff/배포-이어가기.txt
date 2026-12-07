@@ -5,7 +5,7 @@
 필요한 것만 순서대로 적은 것입니다. 기능 소개는 README.md, 상세 설정은 datemate/README.md 를 보세요.
 
 
-★ 지금 상태 (2026-12-06 기준)
+★ 지금 상태 (2026-12-08 기준)
 ----------------------------------------------------------------------
 main 브랜치 보호(2026-12-06부터): main 에 직접 push 할 수 없습니다(관리자 포함). 모든 변경은 브랜치 → PR → CI 5개
   (container·python-audit·security·test (sqlite)·test (postgres)) 성공 → 병합입니다. 브랜치가 main 최신이어야 병합됩니다.
@@ -21,12 +21,12 @@ main 브랜치 보호(2026-12-06부터): main 에 직접 push 할 수 없습니�
     - 375px: 첫 화면 제목 32.25px, 강릉 카드·칩 새 문구, 귀가지 칸은 토글을 켜야 보임.
   · 되돌리는 법: npx wrangler rollback 0c0c4b04(118차).
 
-다음에 이어서 할 일(2026-12-07 126차 배포 뒤, Mac):
-  운영 = 126차(아래), main 과 운영의 앱 코드 같음. 첫 묶음 우선순위(PR #16)·글꼴 1년 캐시(PR #18)까지 반영. 계획 1·2, 운영 피드백 4건, ③ 카드 색, ④ 실내 놀이 후보·놀이 장소 우선 모두 반영 끝. 새 피드백 없음(사용자 확인). 급한 할 일 없음.
+다음에 이어서 할 일(2026-12-08 정리, 126차 배포 뒤, Mac):
+  운영 = 126차(아래, Version 85b4ecbf), main 과 운영의 앱 코드 같음. 열린 PR 없음. 첫 묶음 우선순위(PR #16)·글꼴 1년 캐시(PR #18)까지 반영. 계획 1·2, 운영 피드백 4건, ③ 카드 색, ④ 실내 놀이 후보·놀이 장소 우선 모두 반영 끝. 새 피드백 없음(사용자 확인). 급한 할 일 없음.
   ① 사용자가 할 일(급하지 않음): 피드백 관리자 키 교체 `npx wrangler secret put FEEDBACK_ADMIN_KEY`(키가 대화 기록에 남음),
      Cloudflare 대시보드의 DATEMATE_POPUPS_ENABLED·DATEMATE_IP_POPUP_SEARCHES_* 변수 삭제(지금은 넘기지 않아 무해),
      /feedback/admin 에서 반영한 피드백 4건(활동 테마·색감 포함) 처리 표시.
-  ② 광주 둘러보기 '전체'가 새 결과(25곳보다 많이)로 바뀌었는지 한 번 확인(120차 전 캐시는 2026-12-06 16:22 UTC 만료).
+  ② [완료 2026-12-07] 광주 둘러보기 '전체' — 운영 /api/explore?region=광주 total 58곳(120차 전 캐시의 25곳에서 늘어남), 주소 '전남광주통합특별시 …'.
   ③ [완료 — PR #14, 124차 배포] [2026-12-07] 카드 색 겹침: 실내 놀이·가을(amber), 비 오는 날 실내·여름(ocean)이 같은 달에 같은 색이었음.
      새 tone 셋(static/redesign.css): rain(실내, 회청→하늘) · arcade(실내 놀이, 파랑→분홍) · frost(겨울, 하늘→인디고 — arcade 를 넣자 겨울 aurora 와
      비슷해져 사용자가 C '겨울 카드 색을 바꾸기' 고름). aurora 규칙은 남아 있으나 지금 쓰는 카드 없음.
@@ -41,6 +41,17 @@ main 브랜치 보호(2026-12-06부터): main 에 직접 push 할 수 없습니�
      오락·놀이로 분류됨(app/public_places._T_SHOP). 사용자가 A(순위만) 고름 — 분류는 그대로, 오락·놀이 테마일 때 planner.candidates 정렬과
      preferences.fit_score 에서 실제 놀이 장소를 앞에(intent_discovery.stand_in_play). 3안은 서로 다른 경험이어야 해서(option_diversity)
      시장 코스가 하나 남을 수는 있음(테스트 test_play_theme_prefers_play_venues_over_markets).
+  ⑤ [날짜 있음] 운영 근거 재확인: data/operating_evidence.json 10건(대한민국역사박물관·서울공예박물관)의 checked_at 이 2026-12-02 라
+     2027-01-01 에 만료된다. 2026-12-28~31 에 두 공식 페이지를 다시 보고 checked_at 을 바꿔 배포할 것(지금 하면 엿새만 늘어남).
+     서울공예박물관은 '2027년 1월부터 야간개관 확대'(전시1동만 화·수·금·토·일 21시) — 그때 weekly_hours 를 넣을지 다시 볼 것.
+     절차는 아래 '운영 근거 재확인(2026-12-02)' 기록.
+  ⑥ 간헐 실패 테스트: test_readability_ui.py::test_readability_and_controls — 비교 표(.option-comparison [role=region])에
+     포커스가 가지 않을 때가 있음. 이 Mac Chromium 에서 main 코드로 8번 중 2번 실패(2026-12-07). CI 에서는 아직 안 보임. 원인 미확인.
+  ⑦ 남은 성능 과제(급하지 않음): 첫 화면 준비 3.27초·모든 기능 준비 4.33초(125차 측정, 느린 조건). 기록에 남은 후보는
+     결과 전용 CSS 나중 받기(gzip 약 38KB, FCP 에만 조금)·experience.js 분리(약 20KB) — 둘 다 예전에 효과가 작아 '하지 않음'으로 둔 것.
+  로컬 테스트(이 Mac): datemate/.venv. 브라우저 테스트는 msedge 가 없어 DATEMATE_BROWSER_CHANNEL=chromium 을 주면 Playwright chromium 으로 돈다
+    (전체 약 18분, 1,731 통과). Chromium 에서만 실패하는 것: test_core_fonts 3건(글꼴 렌더링 차이, CI 는 통과) — 새 실패로 보지 말 것.
+    첫 화면 측정: MEASURE_URL=https://datemate.guseong-family.workers.dev DATEMATE_BROWSER_CHANNEL=chromium .venv/bin/python -m pytest tests/js_split_measure.py -q -s
   배포 주의: wrangler deploy 전에 Docker Desktop 이 켜져 있어야 함(`open -a Docker` 뒤 `docker info`). 120차도 첫 시도는 Docker 꺼짐으로 실패.
   CI 주의: 화면 소스(주석 포함)에 새 한글 글자를 쓰면 test_core_fonts 의 core 글꼴 검사에 걸린다(PR #3 에서 '꺾' 하나로 실패).
     새 글자를 꼭 써야 하면 python scripts/build_core_fonts.py 로 woff2·line.css 를 다시 만들어 함께 커밋.

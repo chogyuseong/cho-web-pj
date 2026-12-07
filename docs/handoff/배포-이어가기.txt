@@ -21,22 +21,31 @@ main 브랜치 보호(2026-12-06부터): main 에 직접 push 할 수 없습니�
     - 375px: 첫 화면 제목 32.25px, 강릉 카드·칩 새 문구, 귀가지 칸은 토글을 켜야 보임.
   · 되돌리는 법: npx wrangler rollback 0c0c4b04(118차).
 
-다음에 이어서 할 일(2026-12-07 121차 배포 뒤, Mac):
-  운영 = 121차(아래), main 과 운영의 앱 코드 같음. 계획 1·2 와 운영 피드백 4건 모두 반영 끝. 급한 할 일 없음.
+다음에 이어서 할 일(2026-12-07 122차 배포 뒤, Mac):
+  운영 = 122차(아래), main 과 운영의 앱 코드 같음. 계획 1·2, 운영 피드백 4건, ④ 실내 놀이 후보 모두 반영 끝. 급한 할 일 없음.
   ① 사용자가 할 일(급하지 않음): 피드백 관리자 키 교체 `npx wrangler secret put FEEDBACK_ADMIN_KEY`(키가 대화 기록에 남음),
      Cloudflare 대시보드의 DATEMATE_POPUPS_ENABLED·DATEMATE_IP_POPUP_SEARCHES_* 변수 삭제(지금은 넘기지 않아 무해),
      /feedback/admin 에서 반영한 피드백 4건(활동 테마·색감 포함) 처리 표시.
   ② 광주 둘러보기 '전체'가 새 결과(25곳보다 많이)로 바뀌었는지 한 번 확인(120차 전 캐시는 2026-12-06 16:22 UTC 만료).
   ③ 실내 놀이 카드 색은 임시로 amber(가을 계절 카드와 같은 색, 9~10월에만 함께 보임). 필요하면 새 tone 을 더할 것(흰 글자 4.5:1).
-  ④ [브랜치 feat/indoor-play-discovery, 2026-12-07] 실내 놀이 후보 — 운영 재현(대전역)에서 '오락·놀이' 자리가 전통시장 2곳뿐이었음.
+  ④ [완료 — PR #10, 122차 배포] [2026-12-07] 실내 놀이 후보 — 운영 재현(대전역)에서 '오락·놀이' 자리가 전통시장 2곳뿐이었음.
      원인: 테마만 고르면 보충 검색이 기본 종류(카페·문화·산책·공방)만 찾음. 고침: 테마에 오락·놀이가 있으면 상가정보에서
      방탈출·보드게임(game)·볼링(bowling)도 찾고(app/intent_discovery.THEME_KINDS, 놀이 장소 수는 request_intent.matches 로 셈),
      그래도 닿는 곳이 2곳 미만이면 결과 위에 '○○ 근처에서 방탈출·보드게임·볼링장을 n곳밖에 찾지 못해 다른 장소로 채웠어요.'
-     설계 docs/superpowers/specs/2026-12-07-indoor-play-discovery-design.md. 배포 뒤 대전역·서울 실내 놀이 카드 결과 다시 볼 것.
-     놀이 장소가 후보에 들어와도 코스가 시장을 고르면 순위 문제로 따로 볼 것.
+     설계 docs/superpowers/specs/2026-12-07-indoor-play-discovery-design.md.
+     남은 것: 대전역 3안 중 2안은 여전히 시장(대전 중앙시장·역전시장)을 '오락·놀이' 자리로 고름 — 분류·순위 문제, 필요하면 따로.
   배포 주의: wrangler deploy 전에 Docker Desktop 이 켜져 있어야 함(`open -a Docker` 뒤 `docker info`). 120차도 첫 시도는 Docker 꺼짐으로 실패.
   CI 주의: 화면 소스(주석 포함)에 새 한글 글자를 쓰면 test_core_fonts 의 core 글꼴 검사에 걸린다(PR #3 에서 '꺾' 하나로 실패).
     새 글자를 꼭 써야 하면 python scripts/build_core_fonts.py 로 woff2·line.css 를 다시 만들어 함께 커밋.
+
+122번째 배포(2026-12-07 Mac, main d40b5eb = PR #10 병합, Version 16ae8511-1559-4232-a390-e7e2e1e98a9b):
+  · 바뀐 것: 실내 놀이 테마 보충 검색(game·bowling)과 놀이 장소 2곳 미만 안내(위 ④). DB 마이그레이션 없음.
+  · 운영 확인(배포 직후 /api/plans, 실내 놀이 카드 조건, 2026-12-12):
+    - 대전역: store_kinds [game, bowling], game 12·bowling 3곳 받음. 코스 = 시장+탑스테이볼링센터+백천집 / 봐라봐라만화방+핀플레이+아저씨돈까스 /
+      역전시장+탑스테이볼링센터+개천식당 (전에는 시장·수영장·식당뿐). 놀이 장소가 2곳 넘어 안내는 나오지 않음(맞음).
+    - 강남역: 슈터스클럽·보드게임카페레드버튼·캣툰 등 놀이 장소로 3안.
+  · 로컬 Mac: 브라우저 없는 테스트 1,311 통과(msedge 없음, 브라우저 테스트는 CI 5개 성공으로 확인).
+  · 되돌리는 법: npx wrangler rollback 901b0d84(121차). DB 변경 없음.
 
 121번째 배포(2026-12-07 Mac, main 88f5a4b = PR #8 병합, Version 901b0d84-6380-4c15-9a2e-09ad4ac293d1):
   · 바뀐 것: 아래 feat/color-refresh(계획 2, 시안 A) — static/redesign.css 만. 앱 코드·Worker·DB 그대로.

@@ -189,6 +189,10 @@ body.mode-travel .mode-switch .mode-thumb { transform:translateX(100%); }
 #curation .curation-card[data-tone=lagoon] { --tone:#134E4A; --tone-from:#115E59; --tone-to:#1D4ED8; }
 #curation .curation-card[data-tone=amber] { --tone:#7C2D12; --tone-from:#9A3412; --tone-to:#B45309; }
 #curation .curation-card[data-tone=bloom] { --tone:#831843; --tone-from:#9D174D; --tone-to:#7E22CE; }
+/* 2026-12-07: 같은 달에 함께 보이는 카드끼리 색이 겹치지 않게 나눴다 — 비 오는 날 실내(여름 ocean과), 실내 놀이(가을 amber와), 겨울(실내 놀이와). */
+#curation .curation-card[data-tone=rain] { --tone:#1E293B; --tone-from:#334155; --tone-to:#0369A1; }
+#curation .curation-card[data-tone=arcade] { --tone:#172554; --tone-from:#1E40AF; --tone-to:#BE185D; }
+#curation .curation-card[data-tone=frost] { --tone:#0C4A6E; --tone-from:#075985; --tone-to:#4F46E5; }
 /* 탭: 흰 알약 안에 진한 알약(시안). */
 .curation-tabs { gap:4px; padding:4px; border:1px solid var(--line); border-radius:var(--radius-pill); background:#fff; width:max-content; max-width:100%; }
 .curation-tabs [role=tab] { border:0; border-radius:var(--radius-pill); padding:8px 18px; }

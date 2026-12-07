@@ -26,13 +26,13 @@ const THEME_FIELDS=['budget','budget_unlimited','setting','max_walk','max_leg','
    태그(#…)는 홍보 문구가 아니라 values 가 실제로 채우는 조건과 맞아야 한다 — 태그를 바꾸면 values 도 같이 본다
    (예: '#예약 가능' ↔ reservation:true, '#도보 10분 제한' ↔ max_walk:10, '#10만원대' ↔ budget_per_person, simple-form.js BUDGET_TIERS). */
 const SITUATION_THEMES=[
-  {key:'indoor',badge:'날씨 걱정 ZERO',icon:'cloud',tone:'ocean',title:'비·추위 피하는 올-실내',copy:'우산 없이 쾌적하게 이어지는 실내 전시·공방',tags:['#실내만','#도보 15분 이하'],
+  {key:'indoor',badge:'날씨 걱정 ZERO',icon:'cloud',tone:'rain',title:'비·추위 피하는 올-실내',copy:'우산 없이 쾌적하게 이어지는 실내 전시·공방',tags:['#실내만','#도보 15분 이하'],
     values:{setting:'indoor',max_walk:15,max_leg:15,themes:['문화·예술','체험·제작','카페·미식']}},
   {key:'first-date',badge:'어색함 ZERO',icon:'heart',tone:'sunset',title:'대화 술술 · 썸 & 소개팅',copy:'땀 흘리며 걷지 않고 자연스럽게 대화하는 3시간',tags:['#도보 15분 이하','#전시·카페'],
     values:{start:'14:00',end:'17:00',count:2,max_walk:15,meeting_type:'first',priority:'talk',themes:['문화·예술','카페·미식']}},
   {key:'craft',badge:'공방 체험',icon:'brush',tone:'forest',title:'손으로 남기는 공방 데이트',copy:'향수·도자기 공방에서 둘만의 작품을 만드는 하루',tags:['#공방 체험','#예약 가능'],
     values:{theme_mode:'mix',priority:'activity',include_meal:true,reservation:true,themes:['체험·제작','카페·미식']}},
-  {key:'play',badge:'실내 놀이',icon:'dice',tone:'amber',title:'실내 놀이 데이트',copy:'방탈출·보드게임·볼링으로 웃고 떠드는 하루',tags:['#방탈출·보드게임','#볼링'],
+  {key:'play',badge:'실내 놀이',icon:'dice',tone:'arcade',title:'실내 놀이 데이트',copy:'방탈출·보드게임·볼링으로 웃고 떠드는 하루',tags:['#방탈출·보드게임','#볼링'],
     values:{theme_mode:'mix',priority:'activity',include_meal:true,themes:['오락·놀이','레저·활동','카페·미식']}},
   {key:'after-work',badge:'평일 저녁',icon:'moon',tone:'dusk',title:'퇴근 후 3시간 · 저녁 & 야경',copy:'짧지만 알차게, 분위기 좋은 식사와 야경 산책',tags:['#18:30~21:30','#저녁·야경'],
     values:{start:'18:30',end:'21:30',count:2,themes:['카페·미식','산책·풍경']}},
@@ -50,7 +50,7 @@ const SEASON_THEMES={
     values:{season:'여름',setting:'indoor',max_walk:10,themes:['문화·예술','카페·미식']}},
   autumn:{key:'season-autumn',name:'가을',icon:'leaf',tone:'amber',title:'선선한 가을 · 골목 산책과 노을',copy:'걷기 좋은 오후를 천천히 나눠 쓰는 날',tags:['#걷기 좋은 날','#산책·전시','#오후 코스'],
     values:{season:'가을',start:'13:00',end:'18:00',themes:['산책·풍경','카페·미식','문화·예술']}},
-  winter:{key:'season-winter',name:'겨울',icon:'snow',tone:'aurora',title:'겨울 감성 · 따뜻한 실내 & 연말 야경',copy:'칼바람 피하는 실내 카페·전시와 반짝이는 저녁 산책까지',tags:['#실내 위주','#연말 야경','#따뜻한 카페'],
+  winter:{key:'season-winter',name:'겨울',icon:'snow',tone:'frost',title:'겨울 감성 · 따뜻한 실내 & 연말 야경',copy:'칼바람 피하는 실내 카페·전시와 반짝이는 저녁 산책까지',tags:['#실내 위주','#연말 야경','#따뜻한 카페'],
     values:{season:'겨울',start:'15:00',end:'21:00',themes:['카페·미식','문화·예술','산책·풍경']}}
 };
 // 카드 오른쪽 위 그림(24×24, 선 2px). 직접 그린 단순한 모양이라 외부 아이콘 묶음·라이선스가 없다. 새 열쇠를 쓰면 여기에 더한다.

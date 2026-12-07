@@ -21,8 +21,8 @@ main 브랜치 보호(2026-12-06부터): main 에 직접 push 할 수 없습니�
     - 375px: 첫 화면 제목 32.25px, 강릉 카드·칩 새 문구, 귀가지 칸은 토글을 켜야 보임.
   · 되돌리는 법: npx wrangler rollback 0c0c4b04(118차).
 
-다음에 이어서 할 일(2026-12-07 124차 배포 뒤, Mac):
-  운영 = 124차(아래), main 과 운영의 앱 코드 같음. 계획 1·2, 운영 피드백 4건, ③ 카드 색, ④ 실내 놀이 후보·놀이 장소 우선 모두 반영 끝. 새 피드백 없음(사용자 확인). 급한 할 일 없음.
+다음에 이어서 할 일(2026-12-07 125차 배포 뒤, Mac):
+  운영 = 125차(아래), main 과 운영의 앱 코드 같음. 첫 묶음 우선순위(PR #16)까지 반영. 계획 1·2, 운영 피드백 4건, ③ 카드 색, ④ 실내 놀이 후보·놀이 장소 우선 모두 반영 끝. 새 피드백 없음(사용자 확인). 급한 할 일 없음.
   ① 사용자가 할 일(급하지 않음): 피드백 관리자 키 교체 `npx wrangler secret put FEEDBACK_ADMIN_KEY`(키가 대화 기록에 남음),
      Cloudflare 대시보드의 DATEMATE_POPUPS_ENABLED·DATEMATE_IP_POPUP_SEARCHES_* 변수 삭제(지금은 넘기지 않아 무해),
      /feedback/admin 에서 반영한 피드백 4건(활동 테마·색감 포함) 처리 표시.
@@ -45,7 +45,14 @@ main 브랜치 보호(2026-12-06부터): main 에 직접 push 할 수 없습니�
   CI 주의: 화면 소스(주석 포함)에 새 한글 글자를 쓰면 test_core_fonts 의 core 글꼴 검사에 걸린다(PR #3 에서 '꺾' 하나로 실패).
     새 글자를 꼭 써야 하면 python scripts/build_core_fonts.py 로 woff2·line.css 를 다시 만들어 함께 커밋.
 
-브랜치 perf/script-fetchpriority(2026-12-07, Mac — 첫 묶음을 글꼴보다 먼저 받기):
+125번째 배포(2026-12-07 Mac, main 2bf0da6 = PR #16 병합, Version 19add158-f661-468e-af5f-df81a0d778bd):
+  · 바뀐 것: 첫 묶음 태그에 fetchpriority="high"(아래 브랜치). DB 변경 없음.
+  · 운영 확인: / 의 태그 = bundles/index.js?v=… defer fetchpriority="high", bundles/index-2.js?v=… defer(그대로).
+    js_split_measure.py(운영, 느린 조건, 5회 중앙값, chromium) 124차 → 125차: DCL 3,257 → 2,413(−26%), ready 4,084 → 3,269(−20%),
+    later:ready 4,438 → 4,333, FCP 1,692 → 1,676, 첫 묶음 도착 3,190 → 2,344, 본문 글꼴 도착 1,894 → 2,705, CLS 0.0002 그대로, 페이지 오류 0.
+  · 되돌리는 법: npx wrangler rollback 59330adb(124차). DB 변경 없음.
+
+브랜치 perf/script-fetchpriority(2026-12-07, Mac — 첫 묶음을 글꼴보다 먼저 받기, PR #16 으로 main 병합 2bf0da6, 125차 배포):
   · 측정(js_split_measure.py, 운영, 느린 조건, 5회 중앙값, DATEMATE_BROWSER_CHANNEL=chromium): 124차 DCL 3,257 · ready 4,084 · later:ready 4,438 · FCP 1,692 · CLS 0.0002.
     첫 묶음 index.js(66KB)가 3.1초에야 도착 — defer 스크립트는 Chrome 에서 Low 우선순위라 core 글꼴 4개(329KB, High)가 회선을 먼저 씀.
   · 실험(운영 HTML 을 Playwright route 로 받아 태그만 바꿈, A/B 같은 경로): fetchpriority="high" 를 붙이면 DCL 3,350 → 2,374(−29%), ready 4,202 → 3,343(−20%),

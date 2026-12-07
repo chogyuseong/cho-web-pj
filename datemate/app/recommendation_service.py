@@ -236,6 +236,13 @@ def _research(data):
             0,
             f"{data.area_center.name} 반경 {data.neighborhood_radius_km:g}km 안에서 찾고 있어요. 동네 이동 범위나 방문 수를 조정해 주세요.",
         )
+    from .intent_discovery import MIN_PER_KIND, THEME_KINDS, play_count, play_notice
+
+    if data.mode == "real" and result["plans"] and any(t in THEME_KINDS for t in data.themes):
+        # 오락·놀이 테마인데 닿는 놀이 장소가 모자라면 코스가 다른 장소로 채워졌다고 알린다(필수 조건은 아니다).
+        n = play_count(data)
+        if n < MIN_PER_KIND:
+            result.setdefault("reasons", []).insert(0, play_notice(data, n))
     if evidence:
         result["course_search"] = evidence
         if intent_discovery is not None:

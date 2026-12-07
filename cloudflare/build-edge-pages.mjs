@@ -272,6 +272,24 @@ export function cssHeader(name, root = DATEMATE_ROOT) {
   return hash ? `${CSS_HEADER_FIRST_LINE}\n   source: ${name}=${hash} */\n` : null;
 }
 
+// 글꼴 주소에도 내용 해시를 붙인다(2026-12-07, perf/font-immutable): 전에는 url(/static/fonts/…) 에 ?v= 가 없어 max-age=0 —
+// 다시 방문할 때마다 글꼴을 서버에 다시 물었다. 해시가 붙으면 1년 캐시(edge.mjs staticResponse·web_security.py 가 해시를 확인).
+// 페이지의 글꼴 preload 도 versionedPage 가 같은 해시를 붙인다(다르면 같은 글꼴을 두 번 받음).
+const FONT_URL = /url\((\/static\/fonts\/[^)?\s"']+\.woff2)\)/g;
+
+function fileVersion(url, root) {
+  const file = path.join(root, ...url.split("/").filter(Boolean));
+  if (!existsSync(file) || !statSync(file).isFile()) return null;
+  return createHash("sha256").update(readFileSync(file)).digest("hex").slice(0, 12);
+}
+
+export function versionFonts(css, root = DATEMATE_ROOT) {
+  return css.replace(FONT_URL, (found, url) => {
+    const version = fileVersion(url, root);
+    return version ? `url(${url}?v=${version})` : found;
+  });
+}
+
 // 배포 때 사본을 쓴다(writeEdgePages 가 페이지보다 먼저 부른다). 쓴 파일 경로 목록을 돌려준다.
 export function writeStrippedCss(root = DATEMATE_ROOT) {
   const dir = path.join(root, "static");
@@ -282,7 +300,7 @@ export function writeStrippedCss(root = DATEMATE_ROOT) {
     if (!header) continue;
     const text = readFileSync(path.join(dir, name), "utf8").replace(/^﻿/, "");
     const file = path.join(dir, CSS_DIR, name);
-    const copy = header + stripCss(text);
+    const copy = header + versionFonts(stripCss(text), root);
     mkdirSync(path.dirname(file), { recursive: true });
     // 같으면 다시 쓰지 않는다(wrangler dev 가 static/ 을 지켜보다 바뀐 파일마다 다시 빌드한다).
     if (!existsSync(file) || readFileSync(file, "utf8") !== copy) writeFileSync(file, copy);
@@ -305,16 +323,31 @@ export function minifiedCss(url, root = DATEMATE_ROOT) {
 export function versionedPage(name, root = DATEMATE_ROOT) {
   // Python's read_text() turns \r\n and \r into \n; the hashes use the raw bytes.
   const html = bundledPage(name, readFileSync(path.join(root, "static", name), "utf8").replace(/\r\n?/g, "\n"), root);
-  return html.replace(/(\/static\/[^\s"'<>?]+\.(?:js|css))/g, (found) => {
+  return html.replace(/(\/static\/[^\s"'<>?]+\.(?:js|css|woff2))/g, (found) => {
     const url = minifiedCss(found, root);
-    const file = path.join(root, ...url.split("/").filter(Boolean));
-    if (!existsSync(file) || !statSync(file).isFile()) return url;
-    return url + "?v=" + createHash("sha256").update(readFileSync(file)).digest("hex").slice(0, 12);
+    const version = fileVersion(url, root);
+    return version ? url + "?v=" + version : url;
   });
 }
 
+// 엣지의 버전 목록(edge.mjs assetVersions)은 페이지에 적힌 주소만 읽는다. CSS 사본 안의 글꼴 주소는 페이지에 없으므로
+// 페이지 목록에 경로가 아닌 항목 하나로 적어 둔다(404 처럼 경로로 쓰이지 않는다 — 경로는 '/' 로 시작).
+export const STATIC_VERSIONS_KEY = "static-versions";
+
+export function staticVersions(root = DATEMATE_ROOT) {
+  const dir = path.join(root, "static");
+  if (!existsSync(dir)) return "";
+  const urls = new Set();
+  for (const name of readdirSync(dir).filter((file) => file.endsWith(".css")).sort()) {
+    const css = versionFonts(readFileSync(path.join(dir, name), "utf8"), root);
+    for (const [found] of css.matchAll(/\/static\/fonts\/[^)?\s"']+\.woff2\?v=[0-9a-f]{12}/g)) urls.add(found);
+  }
+  return [...urls].sort().join("\n");
+}
+
 export function buildEdgePages(root = DATEMATE_ROOT) {
-  return Object.fromEntries(Object.entries(EDGE_PAGE_FILES).map(([route, name]) => [route, versionedPage(name, root)]));
+  const pages = Object.fromEntries(Object.entries(EDGE_PAGE_FILES).map(([route, name]) => [route, versionedPage(name, root)]));
+  return { ...pages, [STATIC_VERSIONS_KEY]: staticVersions(root) };
 }
 
 export function writeEdgePages(output = OUTPUT, root = DATEMATE_ROOT) {

@@ -96,7 +96,8 @@ test("built pages match versioned_page(): only ?v=<sha256[:12]> added to existin
     const source = readFileSync(path.join(STATIC_DIR, name), "utf8").replace(/\r\n?/g, "\n");
     // JS 묶기(QA-14, 2026-11-27): 이어진 defer 스크립트 태그들은 묶음 태그 하나로 바뀌고(bundledPage), 그 밖에는 ?v= 만 붙는다.
     const bundled = bundledPage(name, source);
-    assert.ok(bundled.includes(`<script src="/static/bundles/${name.replace(".html", ".js")}" defer></script>`), route);
+    // 첫 묶음만 글꼴보다 먼저 받는다(fetchpriority="high", 2026-12-07).
+    assert.ok(bundled.includes(`<script src="/static/bundles/${name.replace(".html", ".js")}" defer fetchpriority="high"></script>`), route);
     // CSS(static 바로 아래 파일)는 주석을 뺀 사본 주소(/static/min/)로 바뀐다(build-edge-pages.mjs 'CSS 주석 빼고 보내기').
     const minified = bundled.replace(/(href="?)\/static\/([^/"\s>?]+\.css)/g, "$1/static/min/$2");
     assert.ok(minified !== bundled, route);

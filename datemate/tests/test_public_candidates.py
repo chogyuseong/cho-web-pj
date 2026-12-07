@@ -463,7 +463,7 @@ def test_listed_tour_restaurant_shows_its_menu_text(api):
 PLAY_THEMES = ['오락·놀이', '레저·활동', '카페·미식']
 
 
-def play_area(box, monkeypatch):
+def play_area(box, monkeypatch, markets=True):
     """놀이 가게는 상가정보에만 있고, 카탈로그의 '오락·놀이'는 시장 두 곳(놀이 장소가 아님)뿐인 동네."""
     busan(box)
     box['stores'] += [store_item('G1', '서면 방탈출카페', *near(.002), code='R10404', label='방탈출카페'),
@@ -472,7 +472,7 @@ def play_area(box, monkeypatch):
     def market(pid, dlat):
         return dict(id=pid, name=pid, region='부산', lat=BUJEON['lat'] + dlat, lon=BUJEON['lon'], category='오락·놀이', meal=False, tags=[])
 
-    rows = [market('부전시장', .001), market('서면시장', .002)]
+    rows = [market('부전시장', .001), market('서면시장', .002)] if markets else []
     monkeypatch.setattr('app.catalog._places', lambda *a, **k: rows + public_places.candidates())
 
 
@@ -491,3 +491,30 @@ def test_play_theme_skipped_without_play_theme(api, monkeypatch):
     result = intent_discovery.discover_requested_places(conditions(themes=['카페·미식', '문화·예술']))
     assert not {'game', 'bowling'} & set(result['store_kinds'] or [])
     assert '서면 방탈출카페' not in {p['name'] for p in public_places.candidates()}
+
+
+def test_play_notice_text():
+    c = conditions(themes=PLAY_THEMES, origin={'name': '대전역', **BUJEON})
+    assert intent_discovery.play_notice(c, 0) == '대전역 근처에서 방탈출·보드게임·볼링장을 찾지 못해 다른 장소로 채웠어요.'
+    assert intent_discovery.play_notice(c, 1) == '대전역 근처에서 방탈출·보드게임·볼링장을 1곳밖에 찾지 못해 다른 장소로 채웠어요.'
+
+
+def test_generate_adds_play_notice_only_when_play_venues_are_short(api, monkeypatch):
+    from app.recommendation_service import generate
+    owner = naver_cache.current_owner()
+    busan(api)
+    monkeypatch.setattr('app.catalog._places', lambda *a, **k: public_places.candidates())
+    short = generate(conditions(themes=PLAY_THEMES), owner)
+    assert short['plans'], short.get('reasons')
+    assert short['reasons'][0] == '부산광역시 부산진구 부전동 근처에서 방탈출·보드게임·볼링장을 찾지 못해 다른 장소로 채웠어요.'
+    # 테마에 오락·놀이가 없으면 안내하지 않는다.
+    other = generate(conditions(themes=['카페·미식', '문화·예술'], visit_date='2026-11-13'), owner)
+    assert not any('방탈출' in r for r in other.get('reasons') or [])
+
+
+def test_generate_skips_play_notice_when_two_play_venues_are_reachable(api, monkeypatch):
+    from app.recommendation_service import generate
+    play_area(api, monkeypatch, markets=False)
+    result = generate(conditions(themes=PLAY_THEMES), naver_cache.current_owner())
+    assert result['plans'], result.get('reasons')
+    assert not any('방탈출' in r for r in result.get('reasons') or [])

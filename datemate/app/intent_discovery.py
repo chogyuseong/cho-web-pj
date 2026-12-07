@@ -87,6 +87,13 @@ def is_play(place):
     return any(matches(place, k) for k in PLAY_KINDS)
 
 
+def play_notice(c, n):
+    """놀이 장소가 모자라 다른 장소로 채웠다는 결과 안내 한 줄."""
+    name = (c.area_center or c.origin).name
+    found = f"{n}곳밖에 찾지 못해" if n else "찾지 못해"
+    return f"{name} 근처에서 방탈출·보드게임·볼링장을 {found} 다른 장소로 채웠어요."
+
+
 def play_count(c, rows=None):
     """출발지에서 닿는 방탈출·보드게임·볼링 장소 수."""
     if rows is None:

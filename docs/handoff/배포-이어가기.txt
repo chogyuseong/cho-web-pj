@@ -21,8 +21,8 @@ main 브랜치 보호(2026-12-06부터): main 에 직접 push 할 수 없습니�
     - 375px: 첫 화면 제목 32.25px, 강릉 카드·칩 새 문구, 귀가지 칸은 토글을 켜야 보임.
   · 되돌리는 법: npx wrangler rollback 0c0c4b04(118차).
 
-다음에 이어서 할 일(2026-12-07 125차 배포 뒤, Mac):
-  운영 = 125차(아래), main 과 운영의 앱 코드 같음. 첫 묶음 우선순위(PR #16)까지 반영. 계획 1·2, 운영 피드백 4건, ③ 카드 색, ④ 실내 놀이 후보·놀이 장소 우선 모두 반영 끝. 새 피드백 없음(사용자 확인). 급한 할 일 없음.
+다음에 이어서 할 일(2026-12-07 126차 배포 뒤, Mac):
+  운영 = 126차(아래), main 과 운영의 앱 코드 같음. 첫 묶음 우선순위(PR #16)·글꼴 1년 캐시(PR #18)까지 반영. 계획 1·2, 운영 피드백 4건, ③ 카드 색, ④ 실내 놀이 후보·놀이 장소 우선 모두 반영 끝. 새 피드백 없음(사용자 확인). 급한 할 일 없음.
   ① 사용자가 할 일(급하지 않음): 피드백 관리자 키 교체 `npx wrangler secret put FEEDBACK_ADMIN_KEY`(키가 대화 기록에 남음),
      Cloudflare 대시보드의 DATEMATE_POPUPS_ENABLED·DATEMATE_IP_POPUP_SEARCHES_* 변수 삭제(지금은 넘기지 않아 무해),
      /feedback/admin 에서 반영한 피드백 4건(활동 테마·색감 포함) 처리 표시.
@@ -45,7 +45,16 @@ main 브랜치 보호(2026-12-06부터): main 에 직접 push 할 수 없습니�
   CI 주의: 화면 소스(주석 포함)에 새 한글 글자를 쓰면 test_core_fonts 의 core 글꼴 검사에 걸린다(PR #3 에서 '꺾' 하나로 실패).
     새 글자를 꼭 써야 하면 python scripts/build_core_fonts.py 로 woff2·line.css 를 다시 만들어 함께 커밋.
 
-브랜치 perf/font-immutable(2026-12-07, Mac — 글꼴 주소에도 내용 해시, 1년 캐시):
+126번째 배포(2026-12-07 Mac, main e5a17c1 = PR #18 병합, Version 85b4ecbf-e894-4f8d-956c-faa0d2cd3f96):
+  · 바뀐 것: 글꼴 주소에 내용 해시(아래 브랜치). DB 변경 없음.
+  · 운영 확인: / 의 preload = …Regular.core.woff2?v=5970d3726f1d, line.css 사본의 글꼴 url 8개 모두 ?v= 이고 preload 와 같은 주소 1개,
+    8개 모두 cache-control public, max-age=31536000, immutable.
+    같은 브라우저 두 번 방문(Playwright chromium, CDP encodedDataLength): 첫 방문 글꼴 8요청 1.42MB(두 번 받기 없음),
+    다시 방문 글꼴 8요청 모두 캐시(회선 0바이트, 304 0개 — 배포 전에는 8개 모두 304 재확인).
+    주의: CDP responseReceived 의 fromDiskCache 만 보면 메모리 캐시를 놓쳐 '네트워크'로 보인다 — requestServedFromCache·encodedDataLength 로 볼 것.
+  · 되돌리는 법: npx wrangler rollback 19add158(125차). DB 변경 없음.
+
+브랜치 perf/font-immutable(2026-12-07, Mac — 글꼴 주소에도 내용 해시, 1년 캐시, PR #18 로 main 병합 e5a17c1, 126차 배포):
   · 문제: CSS 안 글꼴 url(…)·첫 화면 preload 에 ?v= 가 없어 글꼴 8개가 max-age=0 — 다시 방문할 때마다 서버에 다시 물음(304, 느린 회선에서 왕복만큼 늦음).
   · 바뀐 것: cloudflare/build-edge-pages.mjs versionFonts — CSS 사본(static/min/*.css)의 글꼴 url 에 그 파일의 sha256 앞 12자.
     versionedPage(엣지)·static_pages.versioned_page(서버) 정규식에 woff2 — preload 도 같은 주소(다르면 두 번 받음).

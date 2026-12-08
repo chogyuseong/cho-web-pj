@@ -82,8 +82,9 @@
     if (entry.screen_label) meta.push('화면: ' + entry.screen_label);
     if (entry.viewport_width) meta.push('폭 ' + entry.viewport_width + 'px');
     if (entry.browser) meta.push(entry.browser);
-    meta.push(entry.handled ? '처리함' : '처리 안 함');
-    item.append(text('p', meta.join(' · '), 'admin-meta'));
+    const metaLine = text('p', meta.join(' · ') + ' ', 'admin-meta');
+    metaLine.append(text('span', entry.handled ? '처리함' : '처리 안 함', 'admin-state'));
+    item.append(metaLine);
     item.append(text('p', entry.message, 'admin-message'));
     if (entry.contact) item.append(text('p', '연락처: ' + entry.contact, 'admin-contact'));
     const actions = document.createElement('div');

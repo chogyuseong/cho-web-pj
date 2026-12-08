@@ -32,8 +32,11 @@
 .admin-toolbar p { margin:0; font-size:14px; color:var(--muted); flex:1 1 12em; }
 .admin-toolbar button,.admin-actions button,.admin-pages button { min-height:44px; font-size:15px; padding:8px 14px; }
 .admin-entries { list-style:none; margin:0; padding:0; }
-.admin-entry { border-top:1px solid var(--line); padding:16px 0; }
+.admin-entry { border-top:1px solid var(--line); border-left:4px solid transparent; padding:16px 12px; }
+.admin-entry.handled { background:#ECFDF5; border-left-color:var(--accent-safe); }
 .admin-entry.handled .admin-message { color:var(--muted); }
+.admin-state { display:inline-block; padding:0 8px; border-radius:999px; font-weight:700; color:var(--ink); background:var(--warn-bg); }
+.admin-entry.handled .admin-state { color:#fff; background:var(--accent-safe); }
 .admin-meta { font-size:14px; color:var(--muted); margin:0 0 8px; }
 .admin-message { font-size:16px; white-space:pre-wrap; overflow-wrap:anywhere; margin:0 0 8px; }
 .admin-contact { font-size:14px; overflow-wrap:anywhere; margin:0 0 8px; }

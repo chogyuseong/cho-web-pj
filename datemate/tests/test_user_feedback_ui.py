@@ -93,8 +93,16 @@ def test_admin_lists_script_text_as_plain_text(audit_page, monkeypatch):
         stored = page.evaluate("[...Object.keys(localStorage),...Object.keys(sessionStorage)]")
         assert all(key.startswith('datemate:plan-') for key in stored), stored
         assert FAKE_KEY not in page.evaluate("JSON.stringify({...localStorage})+JSON.stringify({...sessionStorage})")
+    open_look = page.locator('.admin-entry').first.evaluate(
+        "e=>[getComputedStyle(e).backgroundColor,getComputedStyle(e).borderLeftColor]")
+    assert page.locator('.admin-entry .admin-state').first.inner_text() == '처리 안 함'
     page.locator('.admin-entry button', has_text='처리함으로 표시').click()
     page.wait_for_selector('.admin-entry.handled')
+    # 2026-12-08 사용자 요청: 처리함 글은 색으로 한눈에 구분된다(바탕·왼쪽 띠·상태 배지).
+    handled_look = page.locator('.admin-entry.handled').evaluate(
+        "e=>[getComputedStyle(e).backgroundColor,getComputedStyle(e).borderLeftColor]")
+    assert handled_look[0] != open_look[0] and handled_look[1] != open_look[1], (open_look, handled_look)
+    assert page.locator('.admin-entry.handled .admin-state').inner_text() == '처리함'
     page.on('dialog', lambda dialog: dialog.accept())
     page.locator('.admin-entry button', has_text='삭제').click()
     page.wait_for_selector('.admin-empty')
